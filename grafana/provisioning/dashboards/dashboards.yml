@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: gpu-obs
+    type: file
+    disableDeletion: true          # prevent accidental removal via UI
+    updateIntervalSeconds: 30
+    allowUiUpdates: false          # edits must go through git, not browser
+    options:
+      path: /etc/grafana/dashboards
+      foldersFromFilesStructure: false
