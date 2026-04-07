@@ -59,7 +59,7 @@ services:
       - ./grafana/dashboards:/etc/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
     ports:
-      - "3000:3000"
+      - "3002:3000"    # 3000 conflicts with Open WebUI on this VM
     networks:
       - obs-net
     depends_on:
