@@ -15,7 +15,7 @@ Built and tested on an **NVIDIA H200 NVL** VM. Pairs with [isaac-sim-pow](../isa
 
 ## What you get
 
-- **Grafana** — **GPU Overview** dashboard (multi-row: compute, memory, thermal, clocks, PCIe/NVLink, ECC/errors — see `grafana/dashboards/gpu-overview.json`).
+- **Grafana** — **GPU + Host (DCGM + node_exporter)** dashboard (`gpu-obs-overview-v1`): DCGM rows plus **Host (node_exporter)** (CPU, memory, load, network, disk I/O, filesystem) and a **Browse every DCGM metric name** panel with API/Explore hints (`grafana/dashboards/gpu-overview.json`).
 - **Prometheus** — scrapes DCGM + node_exporter; evaluates **alert rules** in `prometheus/rules/gpu_alerts.yml`.
 - **Alertmanager** — UI for **firing / grouped** alerts (no PagerDuty in PoW; add webhooks in `alertmanager/alertmanager.yml` for production).
 - **Alert rules** — thermal, VRAM %, XID, plus **`GPULoadDetected`** (info) to demo the pipeline when you load the GPU.

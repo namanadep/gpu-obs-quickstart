@@ -5,7 +5,7 @@
     { "type": "datasource", "id": "prometheus", "name": "Prometheus", "version": "1.0.0" }
   ],
   "annotations": { "list": [] },
-  "description": "Comprehensive GPU health dashboard — all 24 DCGM metrics grouped into Compute, Memory, Thermal & Power, Clocks, PCIe & NVLink, and ECC & Errors rows.",
+  "description": "DCGM GPU metrics (compute, memory, thermal, power, clocks, PCIe/NVLink, ECC) plus Host (node_exporter): CPU, memory, load, disk I/O, network, filesystem. Use the text panel to list every DCGM series name via Prometheus API.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -499,13 +499,127 @@
         }
       },
       "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+    {
+      "id": 200,
+      "type": "row",
+      "title": "Host (node_exporter)",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 72 }
+    },
+    {
+      "id": 201,
+      "title": "CPU time by mode (stacked)",
+      "description": "node_exporter: fraction of CPU time per mode (idle, user, system, iowait, ...).",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 73 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "sum by (mode) (rate(node_cpu_seconds_total{job=\"node\"}[2m])) * 100", "legendFormat": "{{mode}}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "custom": { "lineWidth": 2, "fillOpacity": 15, "stacking": { "mode": "normal", "group": "A" } } } },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+    {
+      "id": 202,
+      "title": "Memory — available vs total",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 73 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [
+        { "expr": "node_memory_MemAvailable_bytes{job=\"node\"}", "legendFormat": "available", "refId": "A" },
+        { "expr": "node_memory_MemTotal_bytes{job=\"node\"}", "legendFormat": "total", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "bytes", "custom": { "lineWidth": 2, "fillOpacity": 10 } } },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+    {
+      "id": 203,
+      "title": "Load average",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 80 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [
+        { "expr": "node_load1{job=\"node\"}", "legendFormat": "1m", "refId": "A" },
+        { "expr": "node_load5{job=\"node\"}", "legendFormat": "5m", "refId": "B" },
+        { "expr": "node_load15{job=\"node\"}", "legendFormat": "15m", "refId": "C" }
+      ],
+      "fieldConfig": { "defaults": { "custom": { "lineWidth": 2, "fillOpacity": 8 } } },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+    {
+      "id": 204,
+      "title": "Network throughput (non-loopback)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 80 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [
+        { "expr": "sum(rate(node_network_receive_bytes_total{job=\"node\",device!~\"lo|veth.*|docker.*|br-.*\"}[2m]))", "legendFormat": "RX", "refId": "A" },
+        { "expr": "sum(rate(node_network_transmit_bytes_total{job=\"node\",device!~\"lo|veth.*|docker.*|br-.*\"}[2m]))", "legendFormat": "TX", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "Bps", "custom": { "lineWidth": 2, "fillOpacity": 10 } } },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+    {
+      "id": 205,
+      "title": "Disk I/O (by device)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 80 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [
+        { "expr": "sum by (device) (rate(node_disk_read_bytes_total{job=\"node\"}[2m]))", "legendFormat": "read {{device}}", "refId": "A" },
+        { "expr": "sum by (device) (rate(node_disk_written_bytes_total{job=\"node\"}[2m]))", "legendFormat": "write {{device}}", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "Bps", "custom": { "lineWidth": 2, "fillOpacity": 8 } } },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+    {
+      "id": 206,
+      "title": "Filesystem — space available %",
+      "description": "Per mount; excludes tmpfs/overlay where possible.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 86 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "(node_filesystem_avail_bytes{job=\"node\",fstype!~\"tmpfs|overlay\"} / node_filesystem_size_bytes{job=\"node\",fstype!~\"tmpfs|overlay\"}) * 100", "legendFormat": "{{mountpoint}}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100, "custom": { "lineWidth": 2, "fillOpacity": 10 } } },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+    {
+      "id": 210,
+      "type": "row",
+      "title": "More DCGM + metric catalog",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 93 }
+    },
+    {
+      "id": 211,
+      "title": "SM Active % (dashboard-spec)",
+      "description": "SM occupancy — pair with GPU Util to spot memory-bound stalls.",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 94 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_DEV_SM_ACTIVE{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100, "custom": { "lineWidth": 2, "fillOpacity": 12 } } },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+    {
+      "id": 212,
+      "datasource": { "type": "datasource", "uid": "-- Grafana --" },
+      "title": "Browse every DCGM metric name",
+      "type": "text",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 94 },
+      "options": {
+        "mode": "markdown",
+        "content": "Panels above cover the main **DCGM_FI_*** series used for ops. The exporter exposes **additional** names (profiling, licensing, etc.) depending on driver and `dcgm-exporter` flags.\n\n**List all DCGM metric names** (on the GPU VM):\n```bash\ncurl -s 'http://127.0.0.1:9091/api/v1/label/__name__/values' | jq -r '.data[]' | grep '^DCGM_' | sort\n```\n\n**In Prometheus UI:** open **Graph** → click **Metrics browser** → filter `DCGM`.\n\n**In Grafana:** **Explore** → Prometheus → **Metrics** tab → search `DCGM`."
+      },
+      "pluginVersion": "10.4.3"
     }
 
   ],
 
   "refresh": "15s",
   "schemaVersion": 39,
-  "tags": ["gpu", "dcgm", "nvidia", "physical-ai"],
+  "tags": ["gpu", "dcgm", "nvidia", "physical-ai", "node-exporter"],
   "templating": {
     "list": [
       {
@@ -528,7 +642,7 @@
   "time": { "from": "now-1h", "to": "now" },
   "timepicker": {},
   "timezone": "browser",
-  "title": "GPU Overview",
+  "title": "GPU + Host (DCGM + node_exporter)",
   "uid": "gpu-obs-overview-v1",
-  "version": 2
+  "version": 3
 }
