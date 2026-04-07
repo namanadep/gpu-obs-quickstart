@@ -10,9 +10,9 @@ groups:
   # ---------------------------------------------------------------------------
   - name: gpu_critical
     rules:
+      # Omit `for` — fire as soon as expr is true (0m is invalid in some Prometheus versions).
       - alert: GPUXIDHardwareError
         expr: increase(DCGM_FI_DEV_XID_ERRORS[5m]) > 0
-        for: 0m
         labels:
           severity: critical
         annotations:

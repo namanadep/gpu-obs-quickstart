@@ -174,10 +174,48 @@ Confirms **host** CPU load alongside **GPU** metrics.
 | Symptom | Check |
 |---------|--------|
 | No DCGM metrics | `docker compose logs dcgm-exporter` — GPU visible? `nvidia-ctk` configured? |
-| Prometheus shows no rules | `docker compose exec prometheus cat /etc/prometheus/prometheus.yml` — `rule_files` present? Volume mount? |
+| **Prometheus /alerts and /rules are completely blank** | See **§7.1** below — usually wrong process on :9091, bad rule file, or need reload. |
 | Alerts never reach Alertmanager | Prometheus **Status → Configuration** — `alertmanagers` block; Alertmanager healthy on 9093 |
 | Grafana has no Alertmanager datasource | **Connections → Data sources** — import from `grafana/provisioning/datasources/alertmanager.yml` |
 | `GPULoadDetected` never fires | Increase duration or lower threshold; confirm DCGM shows util > 20%: Explore `DCGM_FI_DEV_GPU_UTIL` |
+
+### 7.1 Prometheus Alerts / Rules pages are empty
+
+1. **Confirm you are hitting the `gpu-obs` Prometheus container** (not another Prometheus on the host):
+
+   ```bash
+   curl -s http://127.0.0.1:9091/api/v1/status/buildinfo
+   docker compose ps prometheus
+   ```
+
+   If something else owns port **9091**, stop it or change the published port in `docker-compose.yml`.
+
+2. **Confirm rules are mounted inside the container:**
+
+   ```bash
+   docker compose exec prometheus ls -la /etc/prometheus/rules/
+   docker compose exec prometheus cat /etc/prometheus/rules/gpu_alerts.yml | head
+   ```
+
+3. **Check Prometheus logs for rule-load errors:**
+
+   ```bash
+   docker compose logs prometheus 2>&1 | tail -50
+   ```
+
+   Invalid YAML, bad `for:` duration (e.g. `for: 0m`), or glob issues can prevent **any** rules from loading.
+
+4. **Reload config after fixing files:**
+
+   ```bash
+   docker compose exec prometheus wget -qO- --post-data= http://127.0.0.1:9090/-/reload
+   ```
+
+5. **API check** — should list non-empty `groups`:
+
+   ```bash
+   curl -s http://127.0.0.1:9091/api/v1/rules | head -c 800
+   ```
 
 ---
 

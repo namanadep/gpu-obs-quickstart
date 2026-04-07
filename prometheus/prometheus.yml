@@ -8,8 +8,9 @@ alerting:
     - static_configs:
         - targets: ['alertmanager:9093']
 
+# Use explicit filenames — glob expansion can fail in some Prometheus/Docker setups.
 rule_files:
-  - /etc/prometheus/rules/*.yml
+  - /etc/prometheus/rules/gpu_alerts.yml
 
 scrape_configs:
   - job_name: dcgm
