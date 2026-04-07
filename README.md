@@ -7,6 +7,7 @@ Built and tested on an **NVIDIA H200 NVL** VM. Pairs with [isaac-sim-pow](../isa
 | Doc | Purpose |
 |-----|---------|
 | [docs/COMPREHENSIVE_MONITORING_GUIDE.md](docs/COMPREHENSIVE_MONITORING_GUIDE.md) | **Step-by-step:** install, verify, **how alerts work**, **test scenarios** (load GPU, thermal, VRAM, XID) |
+| [docs/GRAFANA_ALERTING_CLARIFICATION.md](docs/GRAFANA_ALERTING_CLARIFICATION.md) | **Why Grafana → Alert rules is empty** (rules live in Prometheus, not Grafana UI) |
 | [docs/dashboard-spec.md](docs/dashboard-spec.md) | Panel rationale, PromQL, threshold reasoning |
 | [docs/MONITORING_REVIEW_AND_PLAN.md](docs/MONITORING_REVIEW_AND_PLAN.md) | Roadmap (NVLink/ECC, remote_write, etc.) |
 

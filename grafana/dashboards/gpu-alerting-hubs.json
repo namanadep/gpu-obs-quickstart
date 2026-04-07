@@ -1,0 +1,35 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": { "type": "datasource", "uid": "-- Grafana --" },
+      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 0 },
+      "id": 1,
+      "options": {
+        "code": { "language": "plaintext", "showLineNumbers": false, "showMiniMap": false },
+        "content": "## Why **Alerting → Alert rules** is empty\n\nThis stack uses **Prometheus** rule files (`prometheus/rules/gpu_alerts.yml`), not Grafana-managed rules. That page only lists **Grafana** definitions — empty here is **normal**.\n\n### Where to see rules and firing state\n\n| Page | Link |\n|------|------|\n| Prometheus — **Alerts** (pending / firing) | [http://127.0.0.1:9091/alerts](http://127.0.0.1:9091/alerts) |\n| Prometheus — **Rules** (YAML groups) | [http://127.0.0.1:9091/rules](http://127.0.0.1:9091/rules) |\n| **Alertmanager** — grouped firing alerts | [http://127.0.0.1:9093/#/alerts](http://127.0.0.1:9093/#/alerts) |\n\n### PoW: trigger a demo alert\n\n```bash\npython3 scripts/gpu_load_demo.py --seconds 90\n```\n\nWatch **GPULoadDetected** on **Prometheus → Alerts**, then **Alertmanager**.\n\nFull write-up: **docs/GRAFANA_ALERTING_CLARIFICATION.md** in this repo.",
+        "mode": "markdown"
+      },
+      "pluginVersion": "10.4.3",
+      "title": "Prometheus alerting (not Grafana Alert rules)",
+      "type": "text"
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 39,
+  "tags": ["gpu-obs", "alerting", "prometheus"],
+  "templating": { "list": [] },
+  "time": { "from": "now-6h", "to": "now" },
+  "timepicker": {},
+  "timezone": "",
+  "title": "GPU — Alerts & rule locations",
+  "uid": "gpu-obs-alerts-hub",
+  "version": 1,
+  "weekStart": ""
+}

@@ -91,10 +91,14 @@ Default Grafana login: `admin` / `admin` (or value from `.env`).
 3. When a rule condition is true for the **`for`** duration, Prometheus sends the alert to **Alertmanager**.
 4. **Alertmanager** groups, deduplicates, and displays alerts (this PoW uses the default **receiver** with no external webhook).
 
+### 4.1 Why Grafana → Alerting → Alert rules says “No rules”
+
+That page lists **Grafana-managed** rules only. This stack stores rules in **Prometheus** (`gpu_alerts.yml`), so the Grafana rule list stays empty — **this is expected**. See [GRAFANA_ALERTING_CLARIFICATION.md](GRAFANA_ALERTING_CLARIFICATION.md) and the Grafana dashboard **“GPU — Alerts & rule locations”** (`gpu-obs-alerts-hub`) for quick links.
+
 **See firing alerts:**
 
-- Prometheus → **Alerts** menu: pending / firing per rule.
-- Alertmanager → **/#/alerts**: grouped alerts, **Silence** button for testing.
+- **Prometheus** → **Alerts** (http://127.0.0.1:9091/alerts): pending / firing per rule.
+- **Alertmanager** → **/#/alerts**: grouped alerts, **Silence** for testing.
 
 ---
 
