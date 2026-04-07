@@ -1,0 +1,19 @@
+# Grafana data (persisted in Docker volume, not git)
+grafana-data/
+
+# Prometheus data
+prometheus-data/
+
+# Local env overrides
+.env.local
+*.env.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/settings.json
+.idea/
+*.swp
+*~
