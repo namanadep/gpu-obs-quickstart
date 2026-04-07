@@ -1,0 +1,74 @@
+name: gpu-obs
+
+# Pinned versions — update deliberately.
+# DCGM exporter versions are coupled to NVIDIA driver generations;
+# check https://github.com/NVIDIA/dcgm-exporter/releases before upgrading.
+
+services:
+
+  dcgm-exporter:
+    image: nvcr.io/nvidia/k8s/dcgm-exporter:3.3.8-3.6.0-ubuntu22.04
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    # Only reachable inside obs-net; not exposed to the host.
+    # Prometheus scrapes it at http://dcgm-exporter:9400/metrics
+    networks:
+      - obs-net
+    cap_add:
+      - SYS_ADMIN   # required for DCGM profiling metrics (SM Active etc.)
+
+  prometheus:
+    image: prom/prometheus:v2.52.0
+    restart: unless-stopped
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+      - '--web.enable-lifecycle'          # POST /-/reload to hot-reload config
+    ports:
+      - "9090:9090"                       # useful for ad-hoc PromQL while debugging
+    networks:
+      - obs-net
+    depends_on:
+      - dcgm-exporter
+
+  grafana:
+    image: grafana/grafana:10.4.3
+    restart: unless-stopped
+    environment:
+      # Admin credentials — override in .env (copy .env.example → .env)
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:-admin}
+      # Anonymous viewer access — fine for a local VM; disable for shared infra
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      # Suppress first-run wizard
+      GF_USERS_DEFAULT_THEME: dark
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    networks:
+      - obs-net
+    depends_on:
+      - prometheus
+
+networks:
+  obs-net:
+    driver: bridge
+
+volumes:
+  prometheus-data:
+  grafana-data:
