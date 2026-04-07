@@ -5,7 +5,7 @@
     { "type": "datasource", "id": "prometheus", "name": "Prometheus", "version": "1.0.0" }
   ],
   "annotations": { "list": [] },
-  "description": "GPU health overview — 5 panels covering utilization, memory, temperature, SM occupancy, and XID errors. Designed for NVIDIA datacenter GPUs (H100/H200) with DCGM Exporter.",
+  "description": "Comprehensive GPU health dashboard — all 24 DCGM metrics grouped into Compute, Memory, Thermal & Power, Clocks, PCIe & NVLink, and ECC & Errors rows.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -18,214 +18,487 @@
       "icon": "doc"
     }
   ],
+
   "panels": [
 
     {
+      "id": 100,
+      "type": "row",
+      "title": "Compute",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }
+    },
+
+    {
       "id": 1,
-      "title": "GPU Utilization",
-      "description": "Percentage of time the GPU was executing at least one kernel. High value = GPU is busy. Pair with SM Active (panel 4) to determine if busy means useful compute.",
+      "title": "GPU Utilization %",
+      "description": "% of time the GPU was executing at least one kernel. Pair with SM Active and Tensor Active to confirm real compute vs stalls.",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 1 },
       "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
-      "targets": [
-        {
-          "expr": "DCGM_FI_DEV_GPU_UTIL{gpu=~\"$gpu\"}",
-          "legendFormat": "GPU {{gpu}} util %",
-          "refId": "A"
-        }
-      ],
+      "targets": [{ "expr": "DCGM_FI_DEV_GPU_UTIL{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}}", "refId": "A" }],
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
-          "color": { "mode": "palette-classic" },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 80 },
-              { "color": "red", "value": 90 }
-            ]
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          }
-        },
-        "overrides": []
+          "unit": "percent", "min": 0, "max": 100,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 80 }, { "color": "red", "value": 90 }] },
+          "custom": { "lineWidth": 2, "fillOpacity": 10, "showPoints": "never" }
+        }
       },
-      "options": {
-        "tooltip": { "mode": "multi", "sort": "none" },
-        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }
-      }
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
     },
 
     {
       "id": 2,
-      "title": "Frame Buffer Memory Used %",
-      "description": "GPU VRAM utilisation as a percentage of total frame buffer. Approaching 100% → OOM on next large allocation. Isaac Sim physics scenes and RL replay buffers are common culprits.",
+      "title": "GR Engine Active %",
+      "description": "Fraction of time the Graphics/Compute engine was active (PROF metric). More precise than GPU Util — measures actual engine activity.",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 1 },
       "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
-      "targets": [
-        {
-          "expr": "100 * DCGM_FI_DEV_FB_USED{gpu=~\"$gpu\"} / (DCGM_FI_DEV_FB_USED{gpu=~\"$gpu\"} + DCGM_FI_DEV_FB_FREE{gpu=~\"$gpu\"})",
-          "legendFormat": "GPU {{gpu}} mem %",
-          "refId": "A"
-        }
-      ],
+      "targets": [{ "expr": "DCGM_FI_PROF_GR_ENGINE_ACTIVE{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}}", "refId": "A" }],
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
-          "color": { "mode": "palette-classic" },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 80 },
-              { "color": "red", "value": 90 }
-            ]
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 15,
-            "showPoints": "never",
-            "spanNulls": true
-          }
-        },
-        "overrides": []
+          "unit": "percentunit", "min": 0, "max": 1,
+          "custom": { "lineWidth": 2, "fillOpacity": 10, "showPoints": "never" }
+        }
       },
-      "options": {
-        "tooltip": { "mode": "multi", "sort": "none" },
-        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }
-      }
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
     },
 
     {
       "id": 3,
-      "title": "GPU Temperature (°C)",
-      "description": "Die temperature in Celsius. H100/H200 class GPUs begin thermal throttling around 83 °C, reducing SM clocks and extending simulation wall-clock time. Alert threshold: 80 °C.",
+      "title": "Tensor Core Active %",
+      "description": "Fraction of time Tensor Cores were active (PROF metric). Key signal for RL/training workloads — should be high during matrix multiply-heavy phases.",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 1 },
       "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
-      "targets": [
-        {
-          "expr": "DCGM_FI_DEV_GPU_TEMP{gpu=~\"$gpu\"}",
-          "legendFormat": "GPU {{gpu}} temp °C",
-          "refId": "A"
-        }
-      ],
+      "targets": [{ "expr": "DCGM_FI_PROF_PIPE_TENSOR_ACTIVE{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}}", "refId": "A" }],
       "fieldConfig": {
         "defaults": {
-          "unit": "celsius",
-          "min": 0,
-          "color": { "mode": "palette-classic" },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "blue", "value": null },
-              { "color": "green", "value": 40 },
-              { "color": "yellow", "value": 75 },
-              { "color": "red", "value": 80 }
-            ]
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": true,
-            "thresholdsStyle": { "mode": "line" }
-          }
-        },
-        "overrides": []
+          "unit": "percentunit", "min": 0, "max": 1,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }, { "color": "green", "value": 0.5 }] },
+          "custom": { "lineWidth": 2, "fillOpacity": 10, "showPoints": "never" }
+        }
       },
-      "options": {
-        "tooltip": { "mode": "multi", "sort": "none" },
-        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }
-      }
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
     },
 
     {
       "id": 4,
-      "title": "SM Active (Occupancy Proxy) %",
-      "description": "Fraction of time at least one warp was active on each SM, averaged across SMs. Utilization high + SM Active low → GPU is busy but stalled (e.g. memory bandwidth bound). Both high → genuine compute saturation.",
+      "title": "Encoder Utilization %",
+      "description": "Hardware video encoder utilization. Relevant when streaming Isaac Sim via WebRTC (Full Streaming mode uses NVENC).",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 8 },
       "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
-      "targets": [
-        {
-          "expr": "DCGM_FI_DEV_SM_ACTIVE{gpu=~\"$gpu\"}",
-          "legendFormat": "GPU {{gpu}} SM active %",
-          "refId": "A"
-        }
-      ],
+      "targets": [{ "expr": "DCGM_FI_DEV_ENC_UTIL{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}}", "refId": "A" }],
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
-          "color": { "mode": "palette-classic" },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": true
-          }
-        },
-        "overrides": []
+          "unit": "percent", "min": 0, "max": 100,
+          "custom": { "lineWidth": 2, "fillOpacity": 8, "showPoints": "never" }
+        }
       },
-      "options": {
-        "tooltip": { "mode": "multi", "sort": "none" },
-        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }
-      }
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
     },
 
     {
       "id": 5,
-      "title": "XID Errors (5 min rate)",
-      "description": "Rate of XID hardware/driver error events over the last 5 minutes. Normally zero. Any non-zero value indicates a GPU fault — check dmesg and nvidia-bug-report for the XID code. Common XID 79 = GPU engine stall; XID 45 = pre-emptive reset.",
-      "type": "stat",
-      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 16 },
+      "title": "Decoder Utilization %",
+      "description": "Hardware video decoder utilization (NVDEC).",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 8 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_DEV_DEC_UTIL{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "min": 0, "max": 100,
+          "custom": { "lineWidth": 2, "fillOpacity": 8, "showPoints": "never" }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+    {
+      "id": 6,
+      "title": "DRAM Active %",
+      "description": "Fraction of time device memory (HBM) interface was active (PROF). High value with low Tensor Active = memory-bandwidth-bound workload.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 8 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_PROF_DRAM_ACTIVE{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit", "min": 0, "max": 1,
+          "custom": { "lineWidth": 2, "fillOpacity": 10, "showPoints": "never" }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+
+    {
+      "id": 200,
+      "type": "row",
+      "title": "Memory",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 15 }
+    },
+
+    {
+      "id": 7,
+      "title": "Frame Buffer Memory Used %",
+      "description": "GPU VRAM (HBM) utilisation as % of total. Alert at 90% — OOM risk on next large allocation.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 16 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "100 * DCGM_FI_DEV_FB_USED{gpu=~\"$gpu\"} / (DCGM_FI_DEV_FB_USED{gpu=~\"$gpu\"} + DCGM_FI_DEV_FB_FREE{gpu=~\"$gpu\"})", "legendFormat": "GPU {{gpu}}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "min": 0, "max": 100,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 80 }, { "color": "red", "value": 90 }] },
+          "custom": { "lineWidth": 2, "fillOpacity": 15, "showPoints": "never" }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+    {
+      "id": 8,
+      "title": "Frame Buffer Used (MiB)",
+      "description": "Absolute VRAM usage in MiB. H200 NVL total: 141 GB.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 16 },
       "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
       "targets": [
-        {
-          "expr": "increase(DCGM_FI_DEV_XID_ERRORS{gpu=~\"$gpu\"}[5m])",
-          "legendFormat": "GPU {{gpu}} XID errors (5m)",
-          "refId": "A",
-          "instant": false
-        }
+        { "expr": "DCGM_FI_DEV_FB_USED{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}} used", "refId": "A" },
+        { "expr": "DCGM_FI_DEV_FB_FREE{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}} free", "refId": "B" }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
-          "decimals": 0,
-          "color": { "mode": "thresholds" },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "red", "value": 1 }
-            ]
-          },
-          "mappings": [
-            { "type": "value", "options": { "0": { "text": "No errors", "color": "green" } } }
-          ]
-        },
-        "overrides": []
+          "unit": "decmbytes",
+          "custom": { "lineWidth": 2, "fillOpacity": 8, "showPoints": "never" }
+        }
       },
-      "options": {
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-        "orientation": "auto",
-        "textMode": "auto",
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center"
-      }
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+    {
+      "id": 9,
+      "title": "Memory Copy Utilization %",
+      "description": "% of time the memory copy engine (DMA) was active. High value suggests heavy host↔device transfers.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 16 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_DEV_MEM_COPY_UTIL{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "min": 0, "max": 100,
+          "custom": { "lineWidth": 2, "fillOpacity": 8, "showPoints": "never" }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+
+    {
+      "id": 300,
+      "type": "row",
+      "title": "Thermal & Power",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 23 }
+    },
+
+    {
+      "id": 10,
+      "title": "GPU Temperature (°C)",
+      "description": "Die temperature. H200 NVL throttles SM clocks at ~83 °C. Alert at 80 °C for headroom.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 24 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_DEV_GPU_TEMP{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}} die", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }, { "color": "green", "value": 40 }, { "color": "yellow", "value": 75 }, { "color": "red", "value": 80 }] },
+          "custom": { "lineWidth": 2, "fillOpacity": 8, "showPoints": "never", "thresholdsStyle": { "mode": "line" } }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+    {
+      "id": 11,
+      "title": "Memory Temperature (°C)",
+      "description": "HBM memory module temperature. H200 NVL HBM3e — monitor alongside die temp.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 24 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_DEV_MEMORY_TEMP{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}} HBM", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }, { "color": "green", "value": 40 }, { "color": "yellow", "value": 80 }, { "color": "red", "value": 95 }] },
+          "custom": { "lineWidth": 2, "fillOpacity": 8, "showPoints": "never", "thresholdsStyle": { "mode": "line" } }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+    {
+      "id": 12,
+      "title": "Power Usage (W)",
+      "description": "Instantaneous board power draw in Watts. H200 NVL TDP: 700 W. Sustained near TDP → thermal/power throttle risk.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 24 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_DEV_POWER_USAGE{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 560 }, { "color": "red", "value": 630 }] },
+          "custom": { "lineWidth": 2, "fillOpacity": 10, "showPoints": "never" }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+    {
+      "id": 13,
+      "title": "Total Energy Consumption (J)",
+      "description": "Cumulative energy consumed since driver load. Use rate() to get average power; use increase() to measure energy per job.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 31 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "rate(DCGM_FI_DEV_TOTAL_ENERGY_CONSUMPTION{gpu=~\"$gpu\"}[1m])", "legendFormat": "GPU {{gpu}} avg W (1m rate)", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "custom": { "lineWidth": 2, "fillOpacity": 8, "showPoints": "never" }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+    {
+      "id": 14,
+      "title": "vGPU License Status",
+      "description": "0 = unlicensed, 1 = licensed. Should be 1 if vGPU mode is required by the workload.",
+      "type": "stat",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 31 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_DEV_VGPU_LICENSE_STATUS{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "Unlicensed", "color": "yellow" }, "1": { "text": "Licensed", "color": "green" } } }
+          ],
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "yellow", "value": null }, { "color": "green", "value": 1 }] }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none", "justifyMode": "center" }
+    },
+
+
+    {
+      "id": 400,
+      "type": "row",
+      "title": "Clocks",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 38 }
+    },
+
+    {
+      "id": 15,
+      "title": "SM Clock (MHz)",
+      "description": "Current streaming multiprocessor clock frequency. Drops below boost clock indicate thermal or power throttling.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 39 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_DEV_SM_CLOCK{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}} SM MHz", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "MHz",
+          "custom": { "lineWidth": 2, "fillOpacity": 8, "showPoints": "never" }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+    {
+      "id": 16,
+      "title": "Memory Clock (MHz)",
+      "description": "Current HBM memory clock frequency.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 39 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_DEV_MEM_CLOCK{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}} mem MHz", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "MHz",
+          "custom": { "lineWidth": 2, "fillOpacity": 8, "showPoints": "never" }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+
+    {
+      "id": 500,
+      "type": "row",
+      "title": "PCIe & NVLink",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 46 }
+    },
+
+    {
+      "id": 17,
+      "title": "PCIe TX Throughput (MB/s)",
+      "description": "PCIe transmit bandwidth (GPU→host). Sustained high values indicate heavy host↔device data movement.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 47 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_PROF_PCIE_TX_BYTES{gpu=~\"$gpu\"} / 1e6", "legendFormat": "GPU {{gpu}} TX", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "MBs",
+          "custom": { "lineWidth": 2, "fillOpacity": 8, "showPoints": "never" }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+    {
+      "id": 18,
+      "title": "PCIe RX Throughput (MB/s)",
+      "description": "PCIe receive bandwidth (host→GPU). High during data loading phases.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 47 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_PROF_PCIE_RX_BYTES{gpu=~\"$gpu\"} / 1e6", "legendFormat": "GPU {{gpu}} RX", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "MBs",
+          "custom": { "lineWidth": 2, "fillOpacity": 8, "showPoints": "never" }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+    {
+      "id": 19,
+      "title": "NVLink Bandwidth Total (MB/s)",
+      "description": "Total NVLink bandwidth across all links. Relevant on H200 NVL multi-GPU topology for GPU-to-GPU communication.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 47 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_DEV_NVLINK_BANDWIDTH_TOTAL{gpu=~\"$gpu\"} / 1e6", "legendFormat": "GPU {{gpu}}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "MBs",
+          "custom": { "lineWidth": 2, "fillOpacity": 8, "showPoints": "never" }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+    {
+      "id": 20,
+      "title": "PCIe Replay Counter",
+      "description": "Cumulative PCIe replay (error recovery) events. Non-zero = PCIe link instability; escalate if increasing.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 54 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_DEV_PCIE_REPLAY_COUNTER{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] },
+          "custom": { "lineWidth": 2, "fillOpacity": 8, "showPoints": "never" }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+
+    {
+      "id": 600,
+      "type": "row",
+      "title": "ECC & Errors",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 61 }
+    },
+
+    {
+      "id": 21,
+      "title": "XID Errors (5 min rate)",
+      "description": "Rate of XID hardware/driver error events. Normally zero. Any non-zero = page-on-call. Common: XID 79 (engine stall), XID 48 (double-bit ECC), XID 45 (channel reset).",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 62 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "increase(DCGM_FI_DEV_XID_ERRORS{gpu=~\"$gpu\"}[5m])", "legendFormat": "GPU {{gpu}}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short", "decimals": 0,
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] },
+          "mappings": [{ "type": "value", "options": { "0": { "text": "No errors", "color": "green" } } }]
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none", "justifyMode": "center" }
+    },
+
+    {
+      "id": 22,
+      "title": "Row Remap Failure",
+      "description": "ECC row remapping failure count. Non-zero = DRAM cell permanently failed and could not be remapped — GPU should be replaced.",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 62 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_DEV_ROW_REMAP_FAILURE{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short", "decimals": 0,
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] },
+          "mappings": [{ "type": "value", "options": { "0": { "text": "OK", "color": "green" } } }]
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none", "justifyMode": "center" }
+    },
+
+    {
+      "id": 23,
+      "title": "Correctable Remapped Rows",
+      "description": "ECC single-bit errors corrected via row remapping. Some remapping is normal over GPU lifetime; watch for rapid increase.",
+      "type": "timeseries",
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 62 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_DEV_CORRECTABLE_REMAPPED_ROWS{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}} correctable", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "lineWidth": 2, "fillOpacity": 8, "showPoints": "never" }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+
+    {
+      "id": 24,
+      "title": "Uncorrectable Remapped Rows",
+      "description": "ECC double-bit (uncorrectable) errors that triggered row remapping. Any non-zero is serious — indicates permanent memory faults.",
+      "type": "timeseries",
+      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 67 },
+      "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
+      "targets": [{ "expr": "DCGM_FI_DEV_UNCORRECTABLE_REMAPPED_ROWS{gpu=~\"$gpu\"}", "legendFormat": "GPU {{gpu}} uncorrectable", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] },
+          "custom": { "lineWidth": 2, "fillOpacity": 15, "showPoints": "never" }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } }
     }
 
   ],
@@ -241,10 +514,7 @@
         "type": "query",
         "datasource": { "uid": "prometheus-gpu-obs", "type": "prometheus" },
         "definition": "label_values(DCGM_FI_DEV_GPU_UTIL, gpu)",
-        "query": {
-          "query": "label_values(DCGM_FI_DEV_GPU_UTIL, gpu)",
-          "refId": "gpu-var"
-        },
+        "query": { "query": "label_values(DCGM_FI_DEV_GPU_UTIL, gpu)", "refId": "gpu-var" },
         "refresh": 2,
         "multi": true,
         "includeAll": true,
@@ -260,5 +530,5 @@
   "timezone": "browser",
   "title": "GPU Overview",
   "uid": "gpu-obs-overview-v1",
-  "version": 1
+  "version": 2
 }
