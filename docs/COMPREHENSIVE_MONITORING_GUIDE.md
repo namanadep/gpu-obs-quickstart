@@ -6,6 +6,21 @@ This guide walks through **installing** the stack, **verifying** each component,
 
 ---
 
+## 0. Port conflicts with older Docker stacks on the same VM
+
+If you previously ran **another** Prometheus on **9090**, Grafana on **3030**, or **node_exporter** on **9100**, those can clash with monitoring expectations or confuse which UI you are using.
+
+Stop legacy containers **without** touching the `gpu-obs-*` PoW stack:
+
+```bash
+cd /path/to/gpu-obs-quickstart
+sudo bash scripts/stop_research_containers.sh
+```
+
+That script stops only the **named** research containers (exact names: `prometheus`, `grafana`, `node_exporter`, Jupyter, vLLM, Open WebUI, etc.). It does **not** stop `gpu-obs-prometheus-1` or other `gpu-obs-*` containers.
+
+---
+
 ## 1. Prerequisites
 
 | Requirement | Check |
