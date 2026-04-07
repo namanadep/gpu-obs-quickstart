@@ -1,26 +1,52 @@
 # GPU Observability Quickstart
 
-Production-style GPU observability on a bare Linux VM: **DCGM exporter → Prometheus (alert rules) → Alertmanager + Grafana**, plus **node_exporter** for host CPU/memory/disk context. Dashboards and datasources are **provisioned from git** — no manual click-ops.
+**Quick links:** [Technical orientation](docs/REVIEWER_BRIEF.md) · [Grafana walkthrough (screenshots)](grafana_user_guide/GRAFANA_USER_GUIDE.md) · [Monitoring guide](docs/COMPREHENSIVE_MONITORING_GUIDE.md)
 
-Built and tested on an **NVIDIA H200 NVL** VM. Pairs with [isaac-sim-pow](../isaac-sim-pow/) on the same host.
+---
+
+## Overview
+
+End-to-end **GPU + host observability** on a Linux machine with Docker: **NVIDIA DCGM exporter → Prometheus (recording & alert rules) → Alertmanager → Grafana**, plus **node_exporter** for CPU, memory, disk, and network context. Dashboards and datasources are **provisioned from this repository** (Grafana-as-code), not recreated by hand in the UI.
+
+**Validated on:** NVIDIA **H200 NVL** (single-GPU VM). This repo is **standalone**. If you keep an optional sibling checkout at `../isaac-sim-pow/`, it pairs with a Physical AI / Isaac Sim workload on the same host.
+
+---
+
+## Capability map
+
+The table below maps **areas** to **where they live in this repository**.
+
+| Area | How it shows up here |
+|------|----------------------|
+| **Metrics pipeline** | DCGM for datacenter GPU fields (utilization, thermal, power, XID-related signals, PCIe/NVLink where exposed); Prometheus scrape config and relabeling in `prometheus/prometheus.yml`. |
+| **Host correlation** | node_exporter scrape + dashboard row so GPU charts sit next to CPU, load, disk, and network. |
+| **Alerting** | PromQL rules in `prometheus/rules/gpu_alerts.yml`; Alertmanager routing in `alertmanager/alertmanager.yml`; Grafana can display the same rule groups (see docs below). |
+| **Dashboards as code** | JSON under `grafana/dashboards/` + provisioning in `grafana/provisioning/`. |
+| **Reproducibility** | Pinned images in `docker-compose.yml`, `scripts/verify_stack.sh` for a quick health pass, documented test scenarios in the comprehensive guide. |
+
+---
+
+## Documentation
 
 | Doc | Purpose |
 |-----|---------|
-| [docs/COMPREHENSIVE_MONITORING_GUIDE.md](docs/COMPREHENSIVE_MONITORING_GUIDE.md) | **Step-by-step:** install, verify, **how alerts work**, **test scenarios** (load GPU, thermal, VRAM, XID) |
-| [docs/GRAFANA_ALERTING_CLARIFICATION.md](docs/GRAFANA_ALERTING_CLARIFICATION.md) | **Why Grafana → Alert rules is empty** (rules live in Prometheus, not Grafana UI) |
-| [docs/dashboard-spec.md](docs/dashboard-spec.md) | Panel rationale, PromQL, threshold reasoning |
-| [docs/MONITORING_REVIEW_AND_PLAN.md](docs/MONITORING_REVIEW_AND_PLAN.md) | Roadmap (NVLink/ECC, remote_write, etc.) |
+| [docs/COMPREHENSIVE_MONITORING_GUIDE.md](docs/COMPREHENSIVE_MONITORING_GUIDE.md) | Install, verify, how alerts flow, **test scenarios** (GPU load, thermal, VRAM, XID). |
+| [docs/REVIEWER_BRIEF.md](docs/REVIEWER_BRIEF.md) | Short **technical orientation**: stack, ports, files to read first. |
+| [grafana_user_guide/GRAFANA_USER_GUIDE.md](grafana_user_guide/GRAFANA_USER_GUIDE.md) | **Visual walkthrough** of Grafana (screenshots `01`–`13` in the same folder when present). |
+| [docs/GRAFANA_ALERTING_CLARIFICATION.md](docs/GRAFANA_ALERTING_CLARIFICATION.md) | Why some alert UIs list Prometheus-backed rules vs Grafana-only rules. |
+| [docs/dashboard-spec.md](docs/dashboard-spec.md) | Panel rationale, PromQL, thresholds. |
+| [docs/MONITORING_REVIEW_AND_PLAN.md](docs/MONITORING_REVIEW_AND_PLAN.md) | Roadmap (remote_write, HA, etc.). |
 
 ---
 
 ## What you get
 
-- **Grafana** — **GPU + Host (DCGM + node_exporter)** dashboard (`gpu-obs-overview-v1`): DCGM rows plus **Host (node_exporter)** (CPU, memory, load, network, disk I/O, filesystem) and a **Browse every DCGM metric name** panel with API/Explore hints (`grafana/dashboards/gpu-overview.json`).
+- **Grafana** — **GPU + Host (DCGM + node_exporter)** dashboard (`gpu-obs-overview-v1`): DCGM rows, **Host (node_exporter)** row, and a **DCGM metric catalog** text panel with Explore hints (`grafana/dashboards/gpu-overview.json`).
 - **Prometheus** — scrapes DCGM + node_exporter; evaluates **alert rules** in `prometheus/rules/gpu_alerts.yml`.
-- **Alertmanager** — UI for **firing / grouped** alerts (no PagerDuty in PoW; add webhooks in `alertmanager/alertmanager.yml` for production).
-- **Alert rules** — thermal, VRAM %, XID, plus **`GPULoadDetected`** (info) to demo the pipeline when you load the GPU.
+- **Alertmanager** — grouped/firing alerts and routing (extend with Slack/PagerDuty in `alertmanager/alertmanager.yml` for production).
+- **Alert rules** — thermal, VRAM %, XID, plus **`GPULoadDetected`** (info) to exercise the pipeline when you load the GPU.
 
-**Why DCGM** over polling `nvidia-smi`: XID events, SM Active, and datacenter-grade fields with lower overhead — see [dashboard-spec.md](docs/dashboard-spec.md).
+**Why DCGM** instead of only `nvidia-smi` polling: XID events, SM Active, and lower-overhead datacenter fields — see [dashboard-spec.md](docs/dashboard-spec.md).
 
 ---
 
@@ -31,7 +57,7 @@ Built and tested on an **NVIDIA H200 NVL** VM. Pairs with [isaac-sim-pow](../isa
 | dcgm-exporter | `nvcr.io/nvidia/k8s/dcgm-exporter:3.3.8-3.6.0-ubuntu22.04` | — | GPU metrics (`:9400` internal) |
 | prometheus | `prom/prometheus:v2.52.0` | **9091** | Scrape + rules + `/-/reload` |
 | alertmanager | `prom/alertmanager:v0.27.0` | **9093** | Alert UI + routing |
-| grafana | `grafana/grafana:10.4.3` | **3002** | Dashboards + Prometheus + Alertmanager datasources |
+| grafana | `grafana/grafana:10.4.3` | **3002** | Dashboards + datasources |
 | node-exporter | `quay.io/prometheus/node-exporter:v1.8.2` | **9100** | Host metrics |
 
 ---
@@ -51,11 +77,13 @@ docker run --rm --gpus all nvcr.io/nvidia/cuda:12.0-base-ubuntu22.04 nvidia-smi
 ## Bring-up
 
 ```bash
-git clone <this-repo-url> gpu-obs-quickstart
+git clone <YOUR_FORK_OR_URL> gpu-obs-quickstart
 cd gpu-obs-quickstart
-cp -n .env.example .env    # optional: GF_SECURITY_ADMIN_PASSWORD
+cp -n .env.example .env    # set GF_SECURITY_ADMIN_PASSWORD for anything beyond local dev
 docker compose up -d
 ```
+
+Replace `<YOUR_FORK_OR_URL>` with your fork or the canonical remote you use.
 
 ### SSH port-forward (from your laptop)
 
@@ -69,9 +97,11 @@ Host gpu-vm
 
 | URL | Use |
 |-----|-----|
-| http://127.0.0.1:3002 | Grafana (admin / `.env` password) |
-| http://127.0.0.1:9091 | Prometheus (**Alerts** tab) |
-| http://127.0.0.1:9093 | **Alertmanager** — see firing alerts |
+| http://127.0.0.1:3002 | Grafana (`admin` / password from `.env` or default `admin`) |
+| http://127.0.0.1:9091 | Prometheus (**Status → Rules**, **Alerts**) |
+| http://127.0.0.1:9093 | Alertmanager — grouped alerts |
+
+**Security:** Anonymous Grafana viewing is enabled for convenience (`GF_AUTH_ANONYMOUS_ENABLED=true`). For shared or internet-facing hosts, disable anonymous access, set a strong admin password, and put Grafana behind TLS and SSO or a reverse proxy — see [What is not included](#what-is-not-included-yet).
 
 ---
 
@@ -82,7 +112,7 @@ chmod +x scripts/verify_stack.sh
 ./scripts/verify_stack.sh
 ```
 
-**Trigger the “load detected” alert** (needs PyTorch CUDA on the host):
+**Trigger the “load detected” alert** (requires PyTorch CUDA on the host):
 
 ```bash
 python3 scripts/gpu_load_demo.py --seconds 90
@@ -106,9 +136,9 @@ docker compose exec -T prometheus wget -qO- http://dcgm-exporter:9400/metrics | 
 
 ## Connection to Isaac Sim / Physical AI
 
-- **XID** and **VRAM pressure** are the most common “silent” failure modes during long robot RL runs.
-- **Thermal** headroom maps directly to sustained sim throughput on H100/H200-class GPUs.
-- **SM Active vs utilization** (dashboard) separates memory-bound from compute-bound scenes.
+- **XID** and **VRAM pressure** are common failure modes during long robot RL runs.
+- **Thermal** headroom maps to sustained sim throughput on H100/H200-class GPUs.
+- **SM Active vs utilization** on the dashboard helps separate memory-bound from compute-bound scenes.
 
 ---
 
@@ -122,6 +152,21 @@ docker compose exec -T prometheus wget -qO- http://dcgm-exporter:9400/metrics | 
 
 ---
 
+## Repository layout (quick map)
+
+```
+prometheus/          # prometheus.yml, rules/gpu_alerts.yml
+alertmanager/        # alertmanager.yml
+grafana/
+  dashboards/        # gpu-overview.json, etc.
+  provisioning/      # datasources, dashboard providers
+scripts/             # verify_stack.sh, gpu_load_demo.py, …
+docs/                # guides + reviewer brief
+grafana_user_guide/  # GRAFANA_USER_GUIDE.md + optional screenshots
+```
+
+---
+
 ## License
 
-MIT. DCGM, Prometheus, Grafana, and Alertmanager are subject to their own licenses.
+[MIT](LICENSE). DCGM, Prometheus, Grafana, and Alertmanager are subject to their respective upstream licenses.

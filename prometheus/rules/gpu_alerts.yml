@@ -44,9 +44,9 @@ groups:
           description: "Frame buffer use is {{ $value }}% — OOM risk on next large allocation."
 
   # ---------------------------------------------------------------------------
-  # Info / PoW — fires when you intentionally load the GPU (easy end-to-end demo)
+  # Info — fires when you intentionally load the GPU (end-to-end pipeline check)
   # ---------------------------------------------------------------------------
-  - name: gpu_pow_demo
+  - name: gpu_load_demo
     rules:
       - alert: GPULoadDetected
         expr: DCGM_FI_DEV_GPU_UTIL > 20
@@ -54,5 +54,5 @@ groups:
         labels:
           severity: info
         annotations:
-          summary: "GPU workload detected (PoW demo)"
+          summary: "GPU workload detected (load demo)"
           description: "Utilization >20% for 45s — confirms metrics → Prometheus rules → Alertmanager pipeline."

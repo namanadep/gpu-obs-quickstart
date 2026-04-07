@@ -1,4 +1,4 @@
-# Alertmanager — PoW default: no external webhooks (PagerDuty/Slack).
+# Alertmanager — default: no external webhooks (add PagerDuty/Slack in production).
 # View firing alerts at http://localhost:9093 (or Alertmanager tab in Grafana).
 
 global:

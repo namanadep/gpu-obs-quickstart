@@ -1,4 +1,4 @@
-# Comprehensive monitoring — implementation and test scenarios (PoW)
+# Comprehensive monitoring — implementation and test scenarios
 
 This guide walks through **installing** the stack, **verifying** each component, **understanding alerts**, and **running scenarios** to see alerts fire (especially after you load the GPU).
 
@@ -10,7 +10,7 @@ This guide walks through **installing** the stack, **verifying** each component,
 
 If you previously ran **another** Prometheus on **9090**, Grafana on **3030**, or **node_exporter** on **9100**, those can clash with monitoring expectations or confuse which UI you are using.
 
-Stop legacy containers **without** touching the `gpu-obs-*` PoW stack:
+Stop legacy containers **without** touching the `gpu-obs-*` compose stack:
 
 ```bash
 cd /path/to/gpu-obs-quickstart
@@ -104,7 +104,7 @@ Default Grafana login: `admin` / `admin` (or value from `.env`).
 1. **DCGM** exposes metrics (e.g. `DCGM_FI_DEV_GPU_UTIL`, `DCGM_FI_DEV_GPU_TEMP`).
 2. **Prometheus** scrapes every **15s** and evaluates **rules** in `prometheus/rules/gpu_alerts.yml`.
 3. When a rule condition is true for the **`for`** duration, Prometheus sends the alert to **Alertmanager**.
-4. **Alertmanager** groups, deduplicates, and displays alerts (this PoW uses the default **receiver** with no external webhook).
+4. **Alertmanager** groups, deduplicates, and displays alerts (this stack uses the default **receiver** with no external webhook).
 
 ### 4.1 Why Grafana → Alerting → Alert rules says “No rules”
 
@@ -121,7 +121,7 @@ That page lists **Grafana-managed** rules only. This stack stores rules in **Pro
 
 | Alert | Severity | Condition | Purpose |
 |-------|----------|-----------|---------|
-| `GPULoadDetected` | info | `GPU_UTIL > 20%` for **45s** | **PoW demo** — fires when you run the GPU load script |
+| `GPULoadDetected` | info | `GPU_UTIL > 20%` for **45s** | **Load demo** — fires when you run the GPU load script |
 | `GPUHighTemperature` | warning | `GPU_TEMP > 80°C` for **2m** | Thermal risk |
 | `GPUHighFrameBufferUse` | warning | VRAM **> 90%** for **2m** | OOM risk |
 | `GPUXIDHardwareError` | critical | XID **increase** in 5m **> 0** | Driver / hardware fault |
@@ -134,9 +134,9 @@ docker compose exec prometheus wget -qO- --post-data= http://127.0.0.1:9090/-/re
 
 ---
 
-## 6. Test scenarios (PoW)
+## 6. Test scenarios
 
-### Scenario A — Prove the alert pipeline (recommended first)
+### Scenario A — Exercise the alert pipeline (recommended first)
 
 1. Open **Alertmanager** (http://127.0.0.1:9093) — should show **no** alerts (or only idle state).
 2. On the **GPU host** (with PyTorch CUDA installed), run:
@@ -252,5 +252,5 @@ Confirms **host** CPU load alongside **GPU** metrics.
 ## 9. Safety and production notes
 
 - Default Grafana allows **anonymous Viewer** — fine for a lab VM; **disable** for shared clusters.
-- This PoW **does not** ship Slack/PagerDuty; add `receivers` in `alertmanager/alertmanager.yml` for real on-call.
+- This stack **does not** ship Slack/PagerDuty by default; add `receivers` in `alertmanager/alertmanager.yml` for real on-call.
 - **15-day** Prometheus retention — increase or add `remote_write` for long-term SLOs.

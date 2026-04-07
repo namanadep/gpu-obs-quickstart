@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Raise NVIDIA GPU utilization for ~90 seconds to trigger the PoW alert:
+Raise NVIDIA GPU utilization for ~90 seconds to trigger the load-demo alert:
   GPULoadDetected — DCGM_FI_DEV_GPU_UTIL > 20% for 45s
 
 Requires PyTorch with CUDA (same as typical Isaac Sim / ML envs):
@@ -16,7 +16,7 @@ import time
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Sustained GPU matmul load for alert PoW")
+    parser = argparse.ArgumentParser(description="Sustained GPU matmul load for GPULoadDetected demo")
     parser.add_argument("--seconds", type=float, default=90.0, help="Duration (default 90)")
     args = parser.parse_args()
 

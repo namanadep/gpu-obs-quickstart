@@ -33,4 +33,4 @@ If you need rules to appear under **Alerting → Alert rules** (e.g. for a singl
 1. **Provision Grafana Unified Alerting** rules that mirror the same PromQL (duplicated maintenance), or  
 2. Use **Grafana Mimir** / remote ruler API (out of scope for this quickstart).
 
-For portfolio / PoW, **Prometheus + Alertmanager** is the standard datacenter pattern and is sufficient.
+For this quickstart, **Prometheus + Alertmanager** is the standard datacenter pattern and is sufficient.
