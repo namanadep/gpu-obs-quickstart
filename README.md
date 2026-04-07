@@ -63,11 +63,11 @@ If you are on the GPU VM over SSH, add to your `~/.ssh/config`:
 
 ```sshconfig
 Host gpu-vm
-    LocalForward 3000 127.0.0.1:3000
-    LocalForward 9090 127.0.0.1:9090
+    LocalForward 3001 127.0.0.1:3002   # Grafana (VM port 3002; 3000 taken by Open WebUI)
+    LocalForward 9090 127.0.0.1:9090   # Prometheus
 ```
 
-Then `ssh gpu-vm` and open `http://localhost:3000` locally.
+Then `ssh gpu-vm` and open `http://localhost:3001` locally.
 
 ---
 
