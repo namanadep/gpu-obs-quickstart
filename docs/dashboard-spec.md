@@ -147,8 +147,8 @@ These five metrics directly map to failure modes in Isaac Sim robot learning wor
 
 | Omission | Rationale | Where to add if needed |
 |----------|-----------|----------------------|
-| **AlertManager** | Increases bring-up time; out of 30-min scope | Add `alertmanager` service to compose; add `rule_files:` to `prometheus.yml`; see §Extension Points |
-| **`node_exporter`** | CPU, disk, network are host-level concerns; this dashboard is GPU-focused | Add as a fourth Compose service; add a second job to `prometheus.yml` |
+| **AlertManager** | *(Now included in repo.)* | `alertmanager` service, `prometheus/rules/gpu_alerts.yml`, UI on host port **9093** — see [COMPREHENSIVE_MONITORING_GUIDE.md](COMPREHENSIVE_MONITORING_GUIDE.md) |
+| **`node_exporter`** | *(Now included.)* | Host metrics on port **9100**; second scrape job `node` in `prometheus/prometheus.yml` |
 | **Multi-host federation** | Single-VM quickstart | See §Extension Points: Prometheus federation or remote_write to a central instance |
 | **NVLink / NVSwitch metrics** | H200 NVL has NVLink; multi-GPU topology metrics require separate DCGM field IDs | Add `DCGM_FI_DEV_NVLINK_BANDWIDTH_TX/RX` to a sixth panel |
 | **TLS / auth hardening** | Local VM bring-up; anon viewer is acceptable | Set `GF_AUTH_ANONYMOUS_ENABLED=false`; configure reverse proxy with TLS termination |
@@ -158,54 +158,9 @@ These five metrics directly map to failure modes in Isaac Sim robot learning wor
 
 ## Extension points
 
-### Add AlertManager (recommended next step)
+### Alertmanager + rules (implemented)
 
-```yaml
-# docker-compose.yml addition
-alertmanager:
-  image: prom/alertmanager:v0.27.0
-  volumes:
-    - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
-  ports:
-    - "9093:9093"
-  networks:
-    - obs-net
-```
-
-```yaml
-# prometheus.yml additions
-alerting:
-  alertmanagers:
-    - static_configs:
-        - targets: ['alertmanager:9093']
-
-rule_files:
-  - /etc/prometheus/rules/*.yml
-```
-
-Example rule matching this dashboard's thresholds:
-
-```yaml
-# prometheus/rules/gpu.yml
-groups:
-  - name: gpu
-    rules:
-      - alert: GPUHighTemperature
-        expr: DCGM_FI_DEV_GPU_TEMP > 80
-        for: 2m
-        labels:
-          severity: warning
-        annotations:
-          summary: "GPU {{ $labels.gpu }} temperature {{ $value }}°C approaching throttle"
-
-      - alert: GPUXIDError
-        expr: increase(DCGM_FI_DEV_XID_ERRORS[5m]) > 0
-        for: 0m
-        labels:
-          severity: critical
-        annotations:
-          summary: "GPU {{ $labels.gpu }} XID error detected"
-```
+The repo ships **Alertmanager**, **Prometheus `alerting:` + `rule_files:`**, and **`prometheus/rules/gpu_alerts.yml`** (temperature, VRAM %, XID, and **`GPULoadDetected`** for demos). Testing: [COMPREHENSIVE_MONITORING_GUIDE.md](COMPREHENSIVE_MONITORING_GUIDE.md).
 
 ### Add NVLink bandwidth (for H200 NVL multi-GPU)
 

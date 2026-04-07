@@ -2,6 +2,8 @@
 
 Audience: portfolio / interview narrative for **GPU platform, HPC, and AI infrastructure** roles (e.g. NVIDIA-class expectations).
 
+**Update:** Phases **2** (Alertmanager + Prometheus rules) and **3** (node_exporter) are **implemented** in this repo. Step-by-step testing: [COMPREHENSIVE_MONITORING_GUIDE.md](COMPREHENSIVE_MONITORING_GUIDE.md).
+
 ---
 
 ## Part A — What is already done

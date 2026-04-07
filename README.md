@@ -1,44 +1,48 @@
 # GPU Observability Quickstart
 
-30-minute GPU observability stack on a bare Linux VM — **DCGM + Prometheus + Grafana**, zero manual Grafana steps.
+Production-style GPU observability on a bare Linux VM: **DCGM exporter → Prometheus (alert rules) → Alertmanager + Grafana**, plus **node_exporter** for host CPU/memory/disk context. Dashboards and datasources are **provisioned from git** — no manual click-ops.
 
-One command brings up three containers. The dashboard is auto-provisioned. Open your browser and the panels are already there.
+Built and tested on an **NVIDIA H200 NVL** VM. Pairs with [isaac-sim-pow](../isaac-sim-pow/) on the same host.
 
-Built and tested on an **NVIDIA H200 NVL** VM. Paired with [isaac-sim-pow](../isaac-sim-pow/) — the same GPU running Isaac Sim benefits directly from this stack: XID errors and memory pressure are the two most common silent killers of robot RL training jobs.
-
-> Dashboard design rationale, panel rationale, and alert thresholds: [docs/dashboard-spec.md](docs/dashboard-spec.md)
-
-> **Review of what’s implemented vs a phased “employer-grade” plan** (alerting, host metrics, NVLink/ECC, runbooks): [docs/MONITORING_REVIEW_AND_PLAN.md](docs/MONITORING_REVIEW_AND_PLAN.md).
+| Doc | Purpose |
+|-----|---------|
+| [docs/COMPREHENSIVE_MONITORING_GUIDE.md](docs/COMPREHENSIVE_MONITORING_GUIDE.md) | **Step-by-step:** install, verify, **how alerts work**, **test scenarios** (load GPU, thermal, VRAM, XID) |
+| [docs/dashboard-spec.md](docs/dashboard-spec.md) | Panel rationale, PromQL, threshold reasoning |
+| [docs/MONITORING_REVIEW_AND_PLAN.md](docs/MONITORING_REVIEW_AND_PLAN.md) | Roadmap (NVLink/ECC, remote_write, etc.) |
 
 ---
 
 ## What you get
 
-Five panels, each answering one operational question:
+- **Grafana** — **GPU Overview** dashboard (multi-row: compute, memory, thermal, clocks, PCIe/NVLink, ECC/errors — see `grafana/dashboards/gpu-overview.json`).
+- **Prometheus** — scrapes DCGM + node_exporter; evaluates **alert rules** in `prometheus/rules/gpu_alerts.yml`.
+- **Alertmanager** — UI for **firing / grouped** alerts (no PagerDuty in PoW; add webhooks in `alertmanager/alertmanager.yml` for production).
+- **Alert rules** — thermal, VRAM %, XID, plus **`GPULoadDetected`** (info) to demo the pipeline when you load the GPU.
 
-| Panel | Metric source | Question |
-|-------|--------------|----------|
-| GPU Utilization | `DCGM_FI_DEV_GPU_UTIL` | Is the GPU actually computing? |
-| Frame Buffer Memory | `DCGM_FI_DEV_FB_USED/FREE` | Are we approaching out-of-memory? |
-| Temperature | `DCGM_FI_DEV_GPU_TEMP` | Is thermal throttling imminent? |
-| SM Active | `DCGM_FI_DEV_SM_ACTIVE` | Real compute, or memory-bound stalls? |
-| XID Errors | `DCGM_FI_DEV_XID_ERRORS` | Any hardware or driver faults? |
+**Why DCGM** over polling `nvidia-smi`: XID events, SM Active, and datacenter-grade fields with lower overhead — see [dashboard-spec.md](docs/dashboard-spec.md).
 
-**Why DCGM over `nvidia-smi` polling:** DCGM is NVIDIA's own datacenter telemetry daemon. It captures XID hardware error events, SM-level occupancy, and ECC statistics that `nvidia-smi` polling cannot surface reliably. It has lower overhead and is the standard for production GPU fleets.
+---
+
+## Architecture
+
+| Service | Image | Host port | Role |
+|---------|-------|-----------|------|
+| dcgm-exporter | `nvcr.io/nvidia/k8s/dcgm-exporter:3.3.8-3.6.0-ubuntu22.04` | — | GPU metrics (`:9400` internal) |
+| prometheus | `prom/prometheus:v2.52.0` | **9091** | Scrape + rules + `/-/reload` |
+| alertmanager | `prom/alertmanager:v0.27.0` | **9093** | Alert UI + routing |
+| grafana | `grafana/grafana:10.4.3` | **3002** | Dashboards + Prometheus + Alertmanager datasources |
+| node-exporter | `quay.io/prometheus/node-exporter:v1.8.2` | **9100** | Host metrics |
 
 ---
 
 ## Prerequisites
 
-- Docker Engine + Docker Compose v2
-- **NVIDIA Container Runtime** (`nvidia-ctk`) configured as the Docker default runtime  
-  → [Install guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
-- NVIDIA GPU with driver ≥ 525
-
-Verify your runtime is set up:
+- Docker Engine + Docker Compose v2  
+- **NVIDIA Container Toolkit** — [install guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)  
+- NVIDIA GPU + driver ≥ 525  
 
 ```bash
-docker run --rm --gpus all nvidia/cuda:12.0-base-ubuntu22.04 nvidia-smi
+docker run --rm --gpus all nvcr.io/nvidia/cuda:12.0-base-ubuntu22.04 nvidia-smi
 ```
 
 ---
@@ -46,87 +50,77 @@ docker run --rm --gpus all nvidia/cuda:12.0-base-ubuntu22.04 nvidia-smi
 ## Bring-up
 
 ```bash
-# 1. Clone
 git clone <this-repo-url> gpu-obs-quickstart
 cd gpu-obs-quickstart
-
-# 2. (Optional) set a Grafana admin password
-cp .env.example .env
-# edit .env: GF_SECURITY_ADMIN_PASSWORD=yourpassword
-
-# 3. Up
+cp -n .env.example .env    # optional: GF_SECURITY_ADMIN_PASSWORD
 docker compose up -d
-
-# 4. Open
-# http://localhost:3000  →  GPU Overview dashboard is already loaded
 ```
 
-If you are on the GPU VM over SSH, add to your `~/.ssh/config`:
+### SSH port-forward (from your laptop)
 
 ```sshconfig
 Host gpu-vm
-    LocalForward 3001 127.0.0.1:3002   # Grafana (VM port 3002; 3000 taken by Open WebUI)
-    LocalForward 9090 127.0.0.1:9090   # Prometheus
+    LocalForward 3002 127.0.0.1:3002    # Grafana
+    LocalForward 9091 127.0.0.1:9091    # Prometheus
+    LocalForward 9093 127.0.0.1:9093    # Alertmanager
+    LocalForward 9100 127.0.0.1:9100    # node_exporter (optional)
 ```
 
-Then `ssh gpu-vm` and open `http://localhost:3001` locally.
+| URL | Use |
+|-----|-----|
+| http://127.0.0.1:3002 | Grafana (admin / `.env` password) |
+| http://127.0.0.1:9091 | Prometheus (**Alerts** tab) |
+| http://127.0.0.1:9093 | **Alertmanager** — see firing alerts |
 
 ---
 
-## Verify the stack
+## Verify + alert demo
 
 ```bash
-# All three services healthy
-docker compose ps
-
-# DCGM metrics flowing
-curl -s localhost:9400/metrics | grep DCGM_FI_DEV_GPU_UTIL
-
-# Prometheus sees dcgm-exporter as UP
-curl -s 'localhost:9090/api/v1/targets' | python3 -m json.tool | grep '"health"'
-
-# Grafana API (anonymous viewer access enabled by default)
-curl -s localhost:3000/api/health | python3 -m json.tool
+chmod +x scripts/verify_stack.sh
+./scripts/verify_stack.sh
 ```
+
+**Trigger the “load detected” alert** (needs PyTorch CUDA on the host):
+
+```bash
+python3 scripts/gpu_load_demo.py --seconds 90
+```
+
+After ~45s of load, check **Prometheus → Alerts** and **Alertmanager** for **`GPULoadDetected`**. Full scenarios: [docs/COMPREHENSIVE_MONITORING_GUIDE.md](docs/COMPREHENSIVE_MONITORING_GUIDE.md).
 
 ---
 
-## Stack versions
+## Quick curl checks (from host)
 
-| Service | Image |
-|---------|-------|
-| DCGM Exporter | `nvcr.io/nvidia/k8s/dcgm-exporter:3.3.8-3.6.0-ubuntu22.04` |
-| Prometheus | `prom/prometheus:v2.52.0` |
-| Grafana | `grafana/grafana:10.4.3` |
-
-Versions are pinned. Update deliberately — DCGM exporter versions are coupled to NVIDIA driver generations.
+```bash
+docker compose ps
+curl -s http://127.0.0.1:9091/-/healthy
+curl -s http://127.0.0.1:9093/-/healthy
+curl -s http://127.0.0.1:3002/api/health
+docker compose exec -T prometheus wget -qO- http://dcgm-exporter:9400/metrics | grep -c DCGM_FI_DEV_GPU_UTIL
+```
 
 ---
 
 ## Connection to Isaac Sim / Physical AI
 
-This stack was designed alongside the [Isaac Sim PoW](../isaac-sim-pow/) — both running on the same H200 NVL VM.
-
-GPU observability matters for Physical AI workloads specifically because:
-
-- **XID errors** (panel 5) can cause silent CUDA context failures mid-training. A robot policy that trained for 6 hours on a flapping GPU produces unreliable results with no obvious error message.
-- **Memory pressure** (panel 2) above ~90% causes CUDA OOM on the next allocation — often deep inside a physics step where the stack trace is misleading.
-- **Thermal throttling** (panel 3) above 83 °C on H100/H200 class GPUs reduces SM clock speeds, extending simulation wall-clock time non-linearly.
-- **SM Active vs Utilization** (panels 1 + 4) distinguishes whether a simulation is compute-bound or memory-bandwidth-bound — actionable for tuning batch size and scene complexity.
+- **XID** and **VRAM pressure** are the most common “silent” failure modes during long robot RL runs.
+- **Thermal** headroom maps directly to sustained sim throughput on H100/H200-class GPUs.
+- **SM Active vs utilization** (dashboard) separates memory-bound from compute-bound scenes.
 
 ---
 
-## What is not included (and why)
+## What is not included (yet)
 
-| Omission | Reason |
-|----------|--------|
-| AlertManager | Adds complexity; v1 scope is bring-up + visibility. See `docs/dashboard-spec.md` §Extension Points for how to add it. |
-| `node_exporter` (CPU/disk) | Deliberately GPU-focused. Add it as a fourth service if you need host metrics. |
-| Multi-GPU / multi-host federation | Single-VM quickstart. The `$gpu` dashboard variable already works for multiple GPUs on one host. |
-| TLS / auth hardening | Anonymous viewer access is fine for a local VM. For shared infrastructure, set `GF_AUTH_ANONYMOUS_ENABLED=false` and configure LDAP or OAuth. |
+| Item | Note |
+|------|------|
+| Slack / PagerDuty | Add `receivers` in `alertmanager/alertmanager.yml` |
+| Long-term HA TSDB | 15d local retention; add `remote_write` / Thanos if needed |
+| TLS / SSO | Set `GF_AUTH_ANONYMOUS_ENABLED=false` behind a reverse proxy for shared infra |
 
 ---
 
 ## License
 
-MIT. DCGM, Prometheus, and Grafana are subject to their own licenses.
+MIT. DCGM, Prometheus, Grafana, and Alertmanager are subject to their own licenses.

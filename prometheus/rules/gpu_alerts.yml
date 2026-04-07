@@ -1,0 +1,58 @@
+# Prometheus alert rules — DCGM metrics from dcgm-exporter.
+# Thresholds align with docs/dashboard-spec.md where applicable.
+#
+# After editing: docker compose exec prometheus wget -qO- --post-data= http://localhost:9090/-/reload
+# (requires --web.enable-lifecycle in prometheus command)
+
+groups:
+  # ---------------------------------------------------------------------------
+  # Critical — hardware / driver faults
+  # ---------------------------------------------------------------------------
+  - name: gpu_critical
+    rules:
+      - alert: GPUXIDHardwareError
+        expr: increase(DCGM_FI_DEV_XID_ERRORS[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU XID error (GPU {{ $labels.gpu }})"
+          description: "Non-zero XID increase in 5m — check dmesg, nvidia-bug-report, and DCGM field DCGM_FI_DEV_XID_ERRORS."
+
+  # ---------------------------------------------------------------------------
+  # Warning — thermal and memory pressure
+  # ---------------------------------------------------------------------------
+  - name: gpu_warning
+    rules:
+      - alert: GPUHighTemperature
+        expr: DCGM_FI_DEV_GPU_TEMP > 80
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU temperature high (GPU {{ $labels.gpu }})"
+          description: "Current {{ $value }} °C — thermal throttle often starts ~83 °C on H100/H200 class."
+
+      - alert: GPUHighFrameBufferUse
+        expr: |
+          (100 * DCGM_FI_DEV_FB_USED / (DCGM_FI_DEV_FB_USED + DCGM_FI_DEV_FB_FREE)) > 90
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "VRAM use above 90% (GPU {{ $labels.gpu }})"
+          description: "Frame buffer use is {{ $value }}% — OOM risk on next large allocation."
+
+  # ---------------------------------------------------------------------------
+  # Info / PoW — fires when you intentionally load the GPU (easy end-to-end demo)
+  # ---------------------------------------------------------------------------
+  - name: gpu_pow_demo
+    rules:
+      - alert: GPULoadDetected
+        expr: DCGM_FI_DEV_GPU_UTIL > 20
+        for: 45s
+        labels:
+          severity: info
+        annotations:
+          summary: "GPU workload detected (PoW demo)"
+          description: "Utilization >20% for 45s — confirms metrics → Prometheus rules → Alertmanager pipeline."
