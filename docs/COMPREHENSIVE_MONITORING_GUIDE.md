@@ -220,13 +220,20 @@ Confirms **host** CPU load alongside **GPU** metrics.
 
    Invalid YAML, bad `for:` duration (e.g. `for: 0m`), or glob issues can prevent **any** rules from loading.
 
-4. **Reload config after fixing files:**
+4. **Permission denied inside the container** — Prometheus and Alertmanager run as non-root. If host directories `prometheus/rules/` or `alertmanager/` are mode `770`, the container cannot **traverse** the directory and rules stay empty; Alertmanager may **restart in a loop**. Fix from the repo root:
+
+   ```bash
+   bash scripts/fix_bind_mount_permissions.sh
+   docker compose restart prometheus alertmanager
+   ```
+
+5. **Reload config after fixing files:**
 
    ```bash
    docker compose exec prometheus wget -qO- --post-data= http://127.0.0.1:9090/-/reload
    ```
 
-5. **API check** — should list non-empty `groups`:
+6. **API check** — should list non-empty `groups`:
 
    ```bash
    curl -s http://127.0.0.1:9091/api/v1/rules | head -c 800
