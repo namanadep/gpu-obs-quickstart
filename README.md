@@ -8,6 +8,8 @@ Built and tested on an **NVIDIA H200 NVL** VM. Paired with [isaac-sim-pow](../is
 
 > Dashboard design rationale, panel rationale, and alert thresholds: [docs/dashboard-spec.md](docs/dashboard-spec.md)
 
+> **Review of what’s implemented vs a phased “employer-grade” plan** (alerting, host metrics, NVLink/ECC, runbooks): [docs/MONITORING_REVIEW_AND_PLAN.md](docs/MONITORING_REVIEW_AND_PLAN.md).
+
 ---
 
 ## What you get
