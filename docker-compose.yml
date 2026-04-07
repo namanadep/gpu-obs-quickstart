@@ -35,7 +35,7 @@ services:
       - '--storage.tsdb.retention.time=15d'
       - '--web.enable-lifecycle'          # POST /-/reload to hot-reload config
     ports:
-      - "9090:9090"                       # useful for ad-hoc PromQL while debugging
+      - "9091:9090"    # 9090 already used by an existing Prometheus on this VM
     networks:
       - obs-net
     depends_on:
