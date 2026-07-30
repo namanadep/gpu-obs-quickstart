@@ -1,4 +1,4 @@
-# Comprehensive monitoring — implementation and test scenarios
+# Comprehensive monitoring: implementation and test scenarios
 
 This guide walks through **installing** the stack, **verifying** each component, **understanding alerts**, and **running scenarios** to see alerts fire (especially after you load the GPU).
 
@@ -90,9 +90,9 @@ Host gpu-vm
 
 | URL | What to look at |
 |-----|-----------------|
-| http://127.0.0.1:3002 | Grafana — **GPU Overview** dashboard, Explore → Prometheus |
-| http://127.0.0.1:9091 | Prometheus — **Graph**, **Alerts** (rules state) |
-| http://127.0.0.1:9093 | **Alertmanager** — **Alerts** (firing / silenced) |
+| http://127.0.0.1:3002 | Grafana (**GPU Overview** dashboard, Explore → Prometheus) |
+| http://127.0.0.1:9091 | Prometheus (**Graph**, **Alerts**; rules state) |
+| http://127.0.0.1:9093 | **Alertmanager** (**Alerts**; firing / silenced) |
 | http://127.0.0.1:9100/metrics | Raw node_exporter (optional) |
 
 Default Grafana login: `admin` / `admin` (or value from `.env`).
@@ -108,7 +108,7 @@ Default Grafana login: `admin` / `admin` (or value from `.env`).
 
 ### 4.1 Why Grafana → Alerting → Alert rules says “No rules”
 
-That page lists **Grafana-managed** rules only. This stack stores rules in **Prometheus** (`gpu_alerts.yml`), so the Grafana rule list stays empty — **this is expected**. See [GRAFANA_ALERTING_CLARIFICATION.md](GRAFANA_ALERTING_CLARIFICATION.md) and the Grafana dashboard **“GPU — Alerts & rule locations”** (`gpu-obs-alerts-hub`) for quick links.
+That page lists **Grafana-managed** rules only. This stack stores rules in **Prometheus** (`gpu_alerts.yml`), so the Grafana rule list stays empty. **This is expected.** See [GRAFANA_ALERTING_CLARIFICATION.md](GRAFANA_ALERTING_CLARIFICATION.md) and the Grafana dashboard **“GPU — Alerts & rule locations”** (`gpu-obs-alerts-hub`) for quick links.
 
 **See firing alerts:**
 
@@ -121,7 +121,7 @@ That page lists **Grafana-managed** rules only. This stack stores rules in **Pro
 
 | Alert | Severity | Condition | Purpose |
 |-------|----------|-----------|---------|
-| `GPULoadDetected` | info | `GPU_UTIL > 20%` for **45s** | **Load demo** — fires when you run the GPU load script |
+| `GPULoadDetected` | info | `GPU_UTIL > 20%` for **45s** | **Load demo**: fires when you run the GPU load script |
 | `GPUHighTemperature` | warning | `GPU_TEMP > 80°C` for **2m** | Thermal risk |
 | `GPUHighFrameBufferUse` | warning | VRAM **> 90%** for **2m** | OOM risk |
 | `GPUXIDHardwareError` | critical | XID **increase** in 5m **> 0** | Driver / hardware fault |
@@ -136,9 +136,9 @@ docker compose exec prometheus wget -qO- --post-data= http://127.0.0.1:9090/-/re
 
 ## 6. Test scenarios
 
-### Scenario A — Exercise the alert pipeline (recommended first)
+### Scenario A: Exercise the alert pipeline (recommended first)
 
-1. Open **Alertmanager** (http://127.0.0.1:9093) — should show **no** alerts (or only idle state).
+1. Open **Alertmanager** (http://127.0.0.1:9093); it should show **no** alerts (or only idle state).
 2. On the **GPU host** (with PyTorch CUDA installed), run:
 
    ```bash
@@ -146,33 +146,33 @@ docker compose exec prometheus wget -qO- --post-data= http://127.0.0.1:9090/-/re
    ```
 
 3. After **~45–60 seconds** of sustained load, open:
-   - Prometheus → **Alerts** — `GPULoadDetected` should go to **Firing**.
-   - Alertmanager — same alert appears under **Grouped alerts**.
+   - Prometheus → **Alerts**: `GPULoadDetected` should go to **Firing**.
+   - Alertmanager: same alert appears under **Grouped alerts**.
 
 4. Stop the script; within **1–2 scrape intervals**, the alert returns to **inactive** (resolved).
 
 **If nothing fires:** lower the threshold temporarily in `gpu_alerts.yml` (e.g. `> 10` instead of `> 20`) and reload Prometheus.
 
-### Scenario B — Watch metrics while loading
+### Scenario B: Watch metrics while loading
 
 1. Grafana → **Explore** → datasource **Prometheus**.
 2. Query: `DCGM_FI_DEV_GPU_UTIL`
-3. Run **Scenario A** load in parallel — graph should rise.
+3. Run **Scenario A** load in parallel; the graph should rise.
 
-### Scenario C — Thermal warning (optional)
+### Scenario C: Thermal warning (optional)
 
 Requires sustained heavy load and cooling conditions. If **GPU temp** stays above **80°C** for **2 minutes**, `GPUHighTemperature` fires.  
 **Caution:** do not thermal-throttle production shared systems without approval.
 
-### Scenario D — VRAM pressure (optional)
+### Scenario D: VRAM pressure (optional)
 
 Run a workload that allocates most of VRAM (large tensors, or Isaac Sim / training). When **used / (used+free) > 90%** for 2 minutes, `GPUHighFrameBufferUse` fires.
 
-### Scenario E — XID errors (not artificially recommended)
+### Scenario E: XID errors (do not trigger intentionally)
 
 `GPUXIDHardwareError` fires on **non-zero XID** increase. Normally **should stay silent**. If it fires, treat as real hardware/driver investigation (`dmesg`, `nvidia-bug-report`).
 
-### Scenario F — Host metrics (node_exporter)
+### Scenario F: Host metrics (node_exporter)
 
 In Grafana Explore, try:
 
@@ -188,10 +188,10 @@ Confirms **host** CPU load alongside **GPU** metrics.
 
 | Symptom | Check |
 |---------|--------|
-| No DCGM metrics | `docker compose logs dcgm-exporter` — GPU visible? `nvidia-ctk` configured? |
-| **Prometheus /alerts and /rules are completely blank** | See **§7.1** below — usually wrong process on :9091, bad rule file, or need reload. |
-| Alerts never reach Alertmanager | Prometheus **Status → Configuration** — `alertmanagers` block; Alertmanager healthy on 9093 |
-| Grafana has no Alertmanager datasource | **Connections → Data sources** — import from `grafana/provisioning/datasources/alertmanager.yml` |
+| No DCGM metrics | `docker compose logs dcgm-exporter`: GPU visible? `nvidia-ctk` configured? |
+| **Prometheus /alerts and /rules are completely blank** | See **§7.1** below: usually wrong process on :9091, bad rule file, or need reload. |
+| Alerts never reach Alertmanager | Prometheus **Status → Configuration**: `alertmanagers` block; Alertmanager healthy on 9093 |
+| Grafana has no Alertmanager datasource | **Connections → Data sources**: import from `grafana/provisioning/datasources/alertmanager.yml` |
 | `GPULoadDetected` never fires | Increase duration or lower threshold; confirm DCGM shows util > 20%: Explore `DCGM_FI_DEV_GPU_UTIL` |
 
 ### 7.1 Prometheus Alerts / Rules pages are empty
@@ -220,7 +220,7 @@ Confirms **host** CPU load alongside **GPU** metrics.
 
    Invalid YAML, bad `for:` duration (e.g. `for: 0m`), or glob issues can prevent **any** rules from loading.
 
-4. **Permission denied inside the container** — Prometheus and Alertmanager run as non-root. If host directories `prometheus/rules/` or `alertmanager/` are mode `770`, the container cannot **traverse** the directory and rules stay empty; Alertmanager may **restart in a loop**. Fix from the repo root:
+4. **Permission denied inside the container**: Prometheus and Alertmanager run as non-root. If host directories `prometheus/rules/` or `alertmanager/` are mode `770`, the container cannot **traverse** the directory and rules stay empty; Alertmanager may **restart in a loop**. Fix from the repo root:
 
    ```bash
    bash scripts/fix_bind_mount_permissions.sh
@@ -233,7 +233,7 @@ Confirms **host** CPU load alongside **GPU** metrics.
    docker compose exec prometheus wget -qO- --post-data= http://127.0.0.1:9090/-/reload
    ```
 
-6. **API check** — should list non-empty `groups`:
+6. **API check**: should list non-empty `groups`:
 
    ```bash
    curl -s http://127.0.0.1:9091/api/v1/rules | head -c 800
@@ -243,14 +243,14 @@ Confirms **host** CPU load alongside **GPU** metrics.
 
 ## 8. Files to read next
 
-- [dashboard-spec.md](dashboard-spec.md) — panel and threshold **rationale**
-- [MONITORING_REVIEW_AND_PLAN.md](MONITORING_REVIEW_AND_PLAN.md) — roadmap (Thanos, TLS, etc.)
-- [../README.md](../README.md) — ports and image versions
+- [dashboard-spec.md](dashboard-spec.md): panel and threshold **rationale**
+- [MONITORING_REVIEW_AND_PLAN.md](MONITORING_REVIEW_AND_PLAN.md): roadmap (Thanos, TLS, etc.)
+- [../README.md](../README.md): ports and image versions
 
 ---
 
 ## 9. Safety and production notes
 
-- Default Grafana allows **anonymous Viewer** — fine for a lab VM; **disable** for shared clusters.
+- Default Grafana allows **anonymous Viewer**: fine for a lab VM, but **disable** it for shared clusters.
 - This stack **does not** ship Slack/PagerDuty by default; add `receivers` in `alertmanager/alertmanager.yml` for real on-call.
-- **15-day** Prometheus retention — increase or add `remote_write` for long-term SLOs.
+- **15-day** Prometheus retention. Increase it or add `remote_write` for long-term SLOs.

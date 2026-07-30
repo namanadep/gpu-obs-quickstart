@@ -1,15 +1,15 @@
-# GPU Overview Dashboard — Design Specification
+# GPU Overview Dashboard: Design Specification
 
 **Dashboard:** GPU Overview (`gpu-obs-overview-v1`)  
 **Stack:** DCGM Exporter → Prometheus → Grafana  
 **Scope:** Single GPU VM, all attached NVIDIA GPUs  
-**Target workload:** Compute-intensive jobs — robot learning, synthetic data generation, LLM inference (Isaac Sim / Physical AI context)
+**Target workload:** Compute-intensive jobs: robot learning, synthetic data generation, LLM inference (Isaac Sim / Physical AI context)
 
 ---
 
 ## Purpose
 
-Answer five operational questions about a GPU at a glance, without login, within 30 seconds of opening the browser. Each panel maps to one question. The dashboard is not a debugging tool — it is a health signal.
+Answer five operational questions about a GPU at a glance, without login, within 30 seconds of opening the browser. Each panel maps to one question. The dashboard is not a debugging tool; it is a health signal.
 
 ---
 
@@ -30,7 +30,7 @@ XID errors and SM Active are the two metrics that justify DCGM specifically. Eve
 
 ## Panel specifications
 
-### Panel 1 — GPU Utilization
+### Panel 1: GPU Utilization
 
 | Field | Value |
 |-------|-------|
@@ -46,7 +46,7 @@ XID errors and SM Active are the two metrics that justify DCGM specifically. Eve
 
 ---
 
-### Panel 2 — Frame Buffer Memory Used %
+### Panel 2: Frame Buffer Memory Used %
 
 | Field | Value |
 |-------|-------|
@@ -62,7 +62,7 @@ XID errors and SM Active are the two metrics that justify DCGM specifically. Eve
 
 ---
 
-### Panel 3 — Temperature
+### Panel 3: Temperature
 
 | Field | Value |
 |-------|-------|
@@ -78,7 +78,7 @@ XID errors and SM Active are the two metrics that justify DCGM specifically. Eve
 
 ---
 
-### Panel 4 — SM Active
+### Panel 4: SM Active
 
 | Field | Value |
 |-------|-------|
@@ -93,16 +93,16 @@ XID errors and SM Active are the two metrics that justify DCGM specifically. Eve
 
 | GPU Util | SM Active | Diagnosis |
 |----------|-----------|-----------|
-| High | High | Genuine compute saturation — expected during RL training |
+| High | High | Genuine compute saturation, expected during RL training |
 | High | Low | GPU is occupied but SMs are stalled (memory bandwidth bound, or waiting on host) |
-| Low | Low | GPU is idle — job not running, or very bursty workload |
+| Low | Low | GPU is idle: job not running, or very bursty workload |
 | Low | High | Transient: job ramping up or winding down |
 
 **Why this panel is the differentiator:** Utilization is the most-watched GPU metric, but it answers the wrong question for physics simulation. A scene with thousands of articulated robot bodies can saturate utilization while SMs stall on scattered memory reads. SM Active reveals this; utilization hides it.
 
 ---
 
-### Panel 5 — XID Errors
+### Panel 5: XID Errors
 
 | Field | Value |
 |-------|-------|
@@ -117,13 +117,13 @@ XID errors and SM Active are the two metrics that justify DCGM specifically. Eve
 
 | XID | Common cause | Severity |
 |-----|-------------|----------|
-| 13 | Graphics engine exception | High — usually precedes crash |
-| 45 | Pre-emptive channel reset | Medium — driver recovered; check for recurrence |
-| 48 | DBE (double bit ECC error) | High — memory cell failure; escalate |
-| 63 | Row remapping failure | High — ECC remapping table exhausted |
-| 79 | GPU engine stall | High — unrecoverable; reboot required |
+| 13 | Graphics engine exception | High, usually precedes crash |
+| 45 | Pre-emptive channel reset | Medium: driver recovered; check for recurrence |
+| 48 | DBE (double bit ECC error) | High: memory cell failure; escalate |
+| 63 | Row remapping failure | High: ECC remapping table exhausted |
+| 79 | GPU engine stall | High: unrecoverable; reboot required |
 
-**Why stat, not time series:** XID events should be zero. A time series of zeros is noise. A stat panel that turns red on any event is immediately actionable — no need to scan a chart for anomalies.
+**Why stat, not time series:** XID events should be zero. A time series of zeros is noise. A stat panel that turns red on any event is immediately actionable; no need to scan a chart for anomalies.
 
 **Operational procedure on non-zero:** run `nvidia-bug-report.sh`, capture `dmesg | grep NVRM`, and file with NVIDIA enterprise support including the XID code.
 
@@ -147,7 +147,7 @@ These five metrics directly map to failure modes in Isaac Sim robot learning wor
 
 | Omission | Rationale | Where to add if needed |
 |----------|-----------|----------------------|
-| **AlertManager** | *(Now included in repo.)* | `alertmanager` service, `prometheus/rules/gpu_alerts.yml`, UI on host port **9093** — see [COMPREHENSIVE_MONITORING_GUIDE.md](COMPREHENSIVE_MONITORING_GUIDE.md) |
+| **AlertManager** | *(Now included in repo.)* | `alertmanager` service, `prometheus/rules/gpu_alerts.yml`, UI on host port **9093**. See [COMPREHENSIVE_MONITORING_GUIDE.md](COMPREHENSIVE_MONITORING_GUIDE.md) |
 | **`node_exporter`** | *(Now included.)* | Host metrics on port **9100**; second scrape job `node` in `prometheus/prometheus.yml` |
 | **Multi-host federation** | Single-VM quickstart | See §Extension Points: Prometheus federation or remote_write to a central instance |
 | **NVLink / NVSwitch metrics** | H200 NVL has NVLink; multi-GPU topology metrics require separate DCGM field IDs | Add `DCGM_FI_DEV_NVLINK_BANDWIDTH_TX/RX` to a sixth panel |
@@ -164,7 +164,7 @@ The repo ships **Alertmanager**, **Prometheus `alerting:` + `rule_files:`**, and
 
 ### Add NVLink bandwidth (for H200 NVL multi-GPU)
 
-Add to `gpu-overview.json` panels array — requires DCGM profiling counters enabled:
+Add to `gpu-overview.json` panels array; requires DCGM profiling counters enabled:
 
 ```
 DCGM_FI_DEV_NVLINK_BANDWIDTH_TX  (field ID 409)
@@ -191,7 +191,7 @@ The `$gpu` template variable will automatically populate with GPUs from all host
 
 ## References
 
-- [DCGM Exporter — NVIDIA docs](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/dcgm-exporter.html)
+- [DCGM Exporter: NVIDIA docs](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/dcgm-exporter.html)
 - [DCGM field IDs reference](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)
 - [Prometheus data model](https://prometheus.io/docs/concepts/data_model/)
 - [Grafana provisioning](https://grafana.com/docs/grafana/latest/administration/provisioning/)

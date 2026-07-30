@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stop Docker containers from past research stacks — NOT the gpu-obs compose stack.
+# Stop Docker containers from past research stacks. NOT the gpu-obs compose stack.
 # Run on the GPU VM as root or a user in the docker group:
 #   sudo bash scripts/stop_research_containers.sh
 #

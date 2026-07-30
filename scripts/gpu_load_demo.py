@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Raise NVIDIA GPU utilization for ~90 seconds to trigger the load-demo alert:
-  GPULoadDetected — DCGM_FI_DEV_GPU_UTIL > 20% for 45s
+  GPULoadDetected: DCGM_FI_DEV_GPU_UTIL > 20% for 45s
 
 Requires PyTorch with CUDA (same as typical Isaac Sim / ML envs):
   pip install torch --index-url https://download.pytorch.org/whl/cu128

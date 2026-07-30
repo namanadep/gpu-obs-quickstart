@@ -4,11 +4,11 @@ Generate a formatted Excel workbook documenting all metrics
 monitored by the gpu-obs-quickstart stack.
 
 Sheets:
-  1. Summary          — stack overview, port map
-  2. DCGM GPU Metrics — all 24 DCGM fields with live values
-  3. Node Exporter    — all host metrics grouped by subsystem
-  4. Alert Rules      — Prometheus alert rules in the stack
-  5. Grafana Panels   — dashboard panels and their PromQL
+  1. Summary: stack overview, port map
+  2. DCGM GPU Metrics: all 24 DCGM fields with live values
+  3. Node Exporter: all host metrics grouped by subsystem
+  4. Alert Rules: Prometheus alert rules in the stack
+  5. Grafana Panels: dashboard panels and their PromQL
 
 Usage:
   python3 scripts/generate_metrics_excel.py
@@ -101,7 +101,7 @@ def sheet_title(ws, title, subtitle, ncols):
 wb = Workbook()
 
 # ══════════════════════════════════════════════════════════════════════════════
-# SHEET 1 — Summary
+# SHEET 1 - Summary
 # ══════════════════════════════════════════════════════════════════════════════
 ws = wb.active
 ws.title = "Summary"
@@ -162,7 +162,7 @@ set_col_widths(ws, [22, 58, 14, 14, 42])
 freeze(ws, "A4")
 
 # ══════════════════════════════════════════════════════════════════════════════
-# SHEET 2 — DCGM GPU Metrics
+# SHEET 2 - DCGM GPU Metrics
 # ══════════════════════════════════════════════════════════════════════════════
 ws2 = wb.create_sheet("DCGM GPU Metrics")
 ws2.sheet_view.showGridLines = False
@@ -242,7 +242,7 @@ set_col_widths(ws2, [4, 40, 14, 8, 62, 14, 22])
 freeze(ws2, "A4")
 
 # ══════════════════════════════════════════════════════════════════════════════
-# SHEET 3 — Node Exporter Metrics
+# SHEET 3 - Node Exporter Metrics
 # ══════════════════════════════════════════════════════════════════════════════
 ws3 = wb.create_sheet("Node Exporter Metrics")
 ws3.sheet_view.showGridLines = False
@@ -384,7 +384,7 @@ set_col_widths(ws3, [4, 46, 14, 56, 48])
 freeze(ws3, "A4")
 
 # ══════════════════════════════════════════════════════════════════════════════
-# SHEET 4 — Alert Rules
+# SHEET 4 - Alert Rules
 # ══════════════════════════════════════════════════════════════════════════════
 ws4 = wb.create_sheet("Alert Rules")
 ws4.sheet_view.showGridLines = False
@@ -467,7 +467,7 @@ set_col_widths(ws4, [26, 10, 62, 6, 54, 46])
 freeze(ws4, "A4")
 
 # ══════════════════════════════════════════════════════════════════════════════
-# SHEET 5 — Grafana Panels
+# SHEET 5 - Grafana Panels
 # ══════════════════════════════════════════════════════════════════════════════
 ws5 = wb.create_sheet("Grafana Panels")
 ws5.sheet_view.showGridLines = False

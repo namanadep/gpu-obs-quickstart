@@ -41,12 +41,12 @@ The table below maps **areas** to **where they live in this repository**.
 
 ## What you get
 
-- **Grafana** — **GPU + Host (DCGM + node_exporter)** dashboard (`gpu-obs-overview-v1`): DCGM rows, **Host (node_exporter)** row, and a **DCGM metric catalog** text panel with Explore hints (`grafana/dashboards/gpu-overview.json`).
-- **Prometheus** — scrapes DCGM + node_exporter; evaluates **alert rules** in `prometheus/rules/gpu_alerts.yml`.
-- **Alertmanager** — grouped/firing alerts and routing (extend with Slack/PagerDuty in `alertmanager/alertmanager.yml` for production).
-- **Alert rules** — thermal, VRAM %, XID, plus **`GPULoadDetected`** (info) to exercise the pipeline when you load the GPU.
+- **Grafana**: **GPU + Host (DCGM + node_exporter)** dashboard (`gpu-obs-overview-v1`): DCGM rows, **Host (node_exporter)** row, and a **DCGM metric catalog** text panel with Explore hints (`grafana/dashboards/gpu-overview.json`).
+- **Prometheus**: scrapes DCGM + node_exporter; evaluates **alert rules** in `prometheus/rules/gpu_alerts.yml`.
+- **Alertmanager**: grouped/firing alerts and routing (extend with Slack/PagerDuty in `alertmanager/alertmanager.yml` for production).
+- **Alert rules**: thermal, VRAM %, XID, plus **`GPULoadDetected`** (info) to exercise the pipeline when you load the GPU.
 
-**Why DCGM** instead of only `nvidia-smi` polling: XID events, SM Active, and lower-overhead datacenter fields — see [dashboard-spec.md](docs/dashboard-spec.md).
+**Why DCGM** instead of only `nvidia-smi` polling: XID events, SM Active, and lower-overhead datacenter fields. See [dashboard-spec.md](docs/dashboard-spec.md).
 
 ---
 
@@ -54,7 +54,7 @@ The table below maps **areas** to **where they live in this repository**.
 
 | Service | Image | Host port | Role |
 |---------|-------|-----------|------|
-| dcgm-exporter | `nvcr.io/nvidia/k8s/dcgm-exporter:3.3.8-3.6.0-ubuntu22.04` | — | GPU metrics (`:9400` internal) |
+| dcgm-exporter | `nvcr.io/nvidia/k8s/dcgm-exporter:3.3.8-3.6.0-ubuntu22.04` | n/a | GPU metrics (`:9400` internal) |
 | prometheus | `prom/prometheus:v2.52.0` | **9091** | Scrape + rules + `/-/reload` |
 | alertmanager | `prom/alertmanager:v0.27.0` | **9093** | Alert UI + routing |
 | grafana | `grafana/grafana:10.4.3` | **3002** | Dashboards + datasources |
@@ -65,7 +65,7 @@ The table below maps **areas** to **where they live in this repository**.
 ## Prerequisites
 
 - Docker Engine + Docker Compose v2  
-- **NVIDIA Container Toolkit** — [install guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)  
+- **NVIDIA Container Toolkit**: [install guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)  
 - NVIDIA GPU + driver ≥ 525  
 
 ```bash
@@ -99,9 +99,9 @@ Host gpu-vm
 |-----|-----|
 | http://127.0.0.1:3002 | Grafana (`admin` / password from `.env` or default `admin`) |
 | http://127.0.0.1:9091 | Prometheus (**Status → Rules**, **Alerts**) |
-| http://127.0.0.1:9093 | Alertmanager — grouped alerts |
+| http://127.0.0.1:9093 | Alertmanager (grouped alerts) |
 
-**Security:** Anonymous Grafana viewing is enabled for convenience (`GF_AUTH_ANONYMOUS_ENABLED=true`). For shared or internet-facing hosts, disable anonymous access, set a strong admin password, and put Grafana behind TLS and SSO or a reverse proxy — see [What is not included](#what-is-not-included-yet).
+**Security:** Anonymous Grafana viewing is enabled for convenience (`GF_AUTH_ANONYMOUS_ENABLED=true`). For shared or internet-facing hosts, disable anonymous access, set a strong admin password, and put Grafana behind TLS and SSO or a reverse proxy. See [What is not included](#what-is-not-included-yet).
 
 ---
 

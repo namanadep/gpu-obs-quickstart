@@ -1,6 +1,6 @@
 # Technical orientation
 
-A concise map of this repository for anyone **reviewing or operating** the stack—before a deep read of the configs.
+A concise map of this repository for anyone **reviewing or operating** the stack, before a deep read of the configs.
 
 ## One sentence
 
@@ -25,11 +25,11 @@ A **Docker Compose** stack that exports **NVIDIA DCGM** GPU metrics and **node_e
 
 ## Files worth reading first
 
-1. `docker-compose.yml` — service graph and pinned versions  
-2. `prometheus/prometheus.yml` — scrape targets  
-3. `prometheus/rules/gpu_alerts.yml` — alert definitions  
-4. `grafana/dashboards/gpu-overview.json` — dashboard-as-code  
-5. `docs/COMPREHENSIVE_MONITORING_GUIDE.md` — end-to-end procedures  
+1. `docker-compose.yml`: service graph and pinned versions  
+2. `prometheus/prometheus.yml`: scrape targets  
+3. `prometheus/rules/gpu_alerts.yml`: alert definitions  
+4. `grafana/dashboards/gpu-overview.json`: dashboard-as-code  
+5. `docs/COMPREHENSIVE_MONITORING_GUIDE.md`: end-to-end procedures  
 
 ## Visual walkthrough
 

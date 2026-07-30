@@ -1,10 +1,10 @@
-# GPU + Host Observability — Grafana User Guide
+# GPU + Host Observability: Grafana User Guide
 
 **Purpose:** I wrote this as a **step-by-step visual walkthrough** of what I see in Grafana when I use a production-style GPU observability stack: **NVIDIA DCGM** metrics on-GPU, **node_exporter** for host context, and **Prometheus-evaluated alert rules** surfaced in Grafana. I use it myself as a map from login through dashboards to alerting, and I share it with anyone writing runbooks on the same stack.
 
 **Stack reference:** I deployed the setup that produced these screenshots using **DCGM exporter → Prometheus (rules) → Alertmanager + Grafana**, with **node_exporter** for CPU, memory, disk, and network context. I provision the dashboard and datasources from repository configuration rather than one-off UI setup. For install, ports, and verification commands, I keep the details in this repository’s [README](../README.md).
 
-**Environment notes:** I captured these screenshots from my live deployment (Grafana dark theme, **Last 1 hour** time range). What I see in each panel reflects the workload and hardware state at capture time—for example, some specialized DCGM panels show “No data” when the GPU is idle; I still use thermal and power panels to confirm the pipeline is healthy.
+**Environment notes:** I captured these screenshots from my live deployment (Grafana dark theme, **Last 1 hour** time range). What I see in each panel reflects the workload and hardware state at capture time. For example, some specialized DCGM panels show “No data” when the GPU is idle; I still use thermal and power panels to confirm the pipeline is healthy.
 
 ---
 
@@ -17,7 +17,7 @@
 5. [I review thermal, power, and clocks](#5-i-review-thermal-power-and-clocks)
 6. [I review PCIe, NVLink, and ECC / errors](#6-i-review-pcie-nvlink-and-ecc--errors)
 7. [I review host metrics (node_exporter)](#7-i-review-host-metrics-node_exporter)
-8. [I open Alerting — overview](#8-i-open-alerting--overview)
+8. [I open Alerting: overview](#8-i-open-alerting-overview)
 9. [I open Alert rules (GPU groups from Prometheus)](#9-i-open-alert-rules-gpu-groups-from-prometheus)
 10. [I inspect a critical GPU rule (example)](#10-i-inspect-a-critical-gpu-rule-example)
 11. [I open Contact points](#11-i-open-contact-points)
@@ -60,7 +60,7 @@ I open **Dashboards** from the sidebar to see the **browse** list. I find **GPU 
 
 When I open the dashboard, I start with the **Compute** and **Memory** rows: GPU utilization, engine activity where exposed, encoder/decoder, framebuffer usage, and related DCGM-backed series. This is my first check for whether the GPU is doing work and how VRAM is being used.
 
-![GPU + Host dashboard — Compute and Memory rows](./04-dashboard-compute-memory-rows.png)
+![GPU + Host dashboard: Compute and Memory rows](./04-dashboard-compute-memory-rows.png)
 
 **What I take away:** I get DCGM-backed detail beyond a single utilization percentage wherever the metrics exist.
 
@@ -68,9 +68,9 @@ When I open the dashboard, I start with the **Compute** and **Memory** rows: GPU
 
 ## 5. I review thermal, power, and clocks
 
-I scroll to **Thermal & Power** and **Clocks**: temperature, power draw, energy-style views where configured, and SM/memory clock behavior. I use these when I care about reliability, thermal headroom, and power envelope—not only raw utilization.
+I scroll to **Thermal & Power** and **Clocks**: temperature, power draw, energy-style views where configured, and SM/memory clock behavior. I use these when I care about reliability, thermal headroom, and power envelope, not only raw utilization.
 
-![GPU + Host dashboard — Thermal, Power, and Clocks](./05-dashboard-thermal-power-clocks.png)
+![GPU + Host dashboard: Thermal, Power, and Clocks](./05-dashboard-thermal-power-clocks.png)
 
 **What I take away:** I pair utilization with thermal, power, and clock context in one place.
 
@@ -80,7 +80,7 @@ I scroll to **Thermal & Power** and **Clocks**: temperature, power draw, energy-
 
 I look at **PCIe & NVLink** for link throughput and related counters where applicable, and **ECC & Errors** for health signals such as XID-oriented views and remapping indicators depending on what my scrape exposes. Together they help me separate “GPU busy” from “I/O or hardware health issues.”
 
-![GPU + Host dashboard — PCIe, NVLink, ECC and errors](./06-dashboard-pcie-ecc-errors.png)
+![GPU + Host dashboard: PCIe, NVLink, ECC and errors](./06-dashboard-pcie-ecc-errors.png)
 
 **What I take away:** I see bus/link behavior and error-class signals next to utilization, not buried in a separate tool.
 
@@ -90,13 +90,13 @@ I look at **PCIe & NVLink** for link throughput and related counters where appli
 
 The **Host (node_exporter)** row puts GPU metrics next to **system context**: CPU time by mode, memory available vs total, load average, network throughput, disk I/O by device, and filesystem free space. I use it to answer whether the host is starving the GPU or whether disk or network looks like the bottleneck.
 
-![GPU + Host dashboard — Host node_exporter row](./07-dashboard-host-node-exporter.png)
+![GPU + Host dashboard: Host node_exporter row](./07-dashboard-host-node-exporter.png)
 
 **What I take away:** I can relate GPU activity to CPU, memory, I/O, and network on the same machine in one dashboard.
 
 ---
 
-## 8. I open Alerting — overview
+## 8. I open Alerting: overview
 
 I open **Alerting** when I need a single place to see how rules, notification policies, and contact points fit together. The built-in **How it works** diagram reminds me of the path from query to notification.
 
@@ -110,7 +110,7 @@ I open **Alerting** when I need a single place to see how rules, notification po
 
 In **Alert rules** I see what the metrics backend evaluates. In my deployment, GPU-oriented groups from Prometheus rule files (paths referencing `gpu_alerts.yml`) show **Normal** when nothing is firing, which tells me my rules are loaded and visible here.
 
-![Alert rules — GPU alert groups from Prometheus](./09-alert-rules-gpu-prometheus-groups.png)
+![Alert rules: GPU alert groups from Prometheus](./09-alert-rules-gpu-prometheus-groups.png)
 
 **What I take away:** I distinguish these Prometheus-defined groups from alert rules I would create only inside Grafana’s rule editor.
 
@@ -118,9 +118,9 @@ In **Alert rules** I see what the metrics backend evaluates. In my deployment, G
 
 ## 10. I inspect a critical GPU rule (example)
 
-When I expand a rule—for example **GPUXIDHardwareError**—I read the **evaluation query**, **labels** (e.g. severity), and **annotations** for runbook-style text. I treat this as my place to verify hardware-oriented alerts tied to the DCGM/Prometheus metrics path.
+When I expand a rule, for example **GPUXIDHardwareError**, I read the **evaluation query**, **labels** (e.g. severity), and **annotations** for runbook-style text. I treat this as my place to verify hardware-oriented alerts tied to the DCGM/Prometheus metrics path.
 
-![Alert rule detail — GPUXIDHardwareError expanded](./10-alert-rule-gpuxid-hardware-error-detail.png)
+![Alert rule detail: GPUXIDHardwareError expanded](./10-alert-rule-gpuxid-hardware-error-detail.png)
 
 **What I take away:** I can inspect PromQL, labels, and annotation text without leaving the Grafana UI.
 
@@ -128,9 +128,9 @@ When I expand a rule—for example **GPUXIDHardwareError**—I read the **evalua
 
 ## 11. I open Contact points
 
-**Contact points** are where I decide *where* notifications go (email, Slack, webhooks, and so on). My screenshot shows the **Contact points** page and a default email-style entry—my usual starting point before I wire production routing.
+**Contact points** are where I decide *where* notifications go (email, Slack, webhooks, and so on). My screenshot shows the **Contact points** page and a default email-style entry. This is my usual starting point before I wire production routing.
 
-![Alerting — Contact points](./11-contact-points-default-email.png)
+![Alerting: Contact points](./11-contact-points-default-email.png)
 
 **What I take away:** I attach email, chat, webhooks, and other destinations here.
 
@@ -140,7 +140,7 @@ When I expand a rule—for example **GPUXIDHardwareError**—I read the **evalua
 
 **Notification policies** define *how* alerts route to contact points. In the **Default policy** section I see my delivery target, grouping keys, and timing (batching and repeat behavior), which I tune when I care about noise and how often I get reminded.
 
-![Alerting — Notification policies default routing](./12-notification-policies-default-routing.png)
+![Alerting: Notification policies default routing](./12-notification-policies-default-routing.png)
 
 **What I take away:** I configure routing separately from the rule definitions themselves.
 
@@ -148,9 +148,9 @@ When I expand a rule—for example **GPUXIDHardwareError**—I read the **evalua
 
 ## 13. I open Mute timings
 
-Under the same Alerting area, **Mute timings** let me schedule suppression—for maintenance or noisy periods—without deleting my rules.
+Under the same Alerting area, **Mute timings** let me schedule suppression (for maintenance or noisy periods) without deleting my rules.
 
-![Alerting — Notification policies Mute Timings tab](./13-notification-policies-mute-timings.png)
+![Alerting: Notification policies Mute Timings tab](./13-notification-policies-mute-timings.png)
 
 **What I take away:** I can silence notifications on a schedule and keep the underlying alert rules.
 

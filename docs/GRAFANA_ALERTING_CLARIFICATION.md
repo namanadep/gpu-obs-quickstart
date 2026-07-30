@@ -1,6 +1,6 @@
 # Why Grafana shows “No rules” under Alerting → Alert rules
 
-Grafana’s **Alerting → Alert rules** page lists **Grafana-managed** alert rules — definitions stored in Grafana’s database (or provisioned via Grafana’s own alerting API).
+Grafana’s **Alerting → Alert rules** page lists **Grafana-managed** alert rules: definitions stored in Grafana’s database (or provisioned via Grafana’s own alerting API).
 
 This repository uses **Prometheus-native alerting** instead:
 
